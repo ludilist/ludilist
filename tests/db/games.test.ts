@@ -267,6 +267,23 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
       ]);
     });
 
+    it('should list an edition without a barcode, after an edition with one released the same day', async () => {
+      const gameId = testGameIds[1]!;
+      await db.insert(gameEditions).values([
+        { gameId, editionKey: 'premier-mini', ean: null, source: 'catalogue-exemple', title: 'PREMIER mini', released: '2022-01-15' },
+        { gameId, editionKey: '0992000000031', ean: '0992000000031', source: 'catalogue-exemple', title: 'PREMIER', released: '2022-01-15' },
+      ]);
+      try {
+        const game = await getGame(db, 'fr', 'premier-du-test');
+        expect(game?.editions.map(({ editionKey, ean }) => ({ editionKey, ean }))).toEqual([
+          { editionKey: '0992000000031', ean: '0992000000031' },
+          { editionKey: 'premier-mini', ean: null },
+        ]);
+      } finally {
+        await db.delete(gameEditions).where(eq(gameEditions.gameId, gameId));
+      }
+    });
+
     it('should return its editions, newest first, with their languages, format, box, contents and images', async () => {
       const gameId = testGameIds[1]!;
       const front = {
@@ -280,6 +297,7 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
       await db.insert(gameEditions).values([
         {
           gameId,
+          editionKey: '0992000000017',
           ean: '0992000000017',
           source: 'catalogue-exemple',
           title: 'PREMIER',
@@ -293,6 +311,7 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
         },
         {
           gameId,
+          editionKey: '0992000000024',
           ean: '0992000000024',
           source: 'catalogue-exemple',
           title: 'PREMIER German version',
@@ -307,6 +326,7 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
         expect(game?.editions).toEqual([
           {
             ean: '0992000000024',
+            editionKey: '0992000000024',
             title: 'PREMIER German version',
             publisher: 'Éditions Exemple',
             languages: ['de'],
@@ -318,6 +338,7 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
           },
           {
             ean: '0992000000017',
+            editionKey: '0992000000017',
             title: 'PREMIER',
             publisher: null,
             languages: ['fr'],

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { and, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { openDb } from '../../scripts/lib/db';
@@ -439,8 +440,9 @@ describe.skipIf(!process.env.DATABASE_URL)('saveSourceGame (real database)', () 
 
   describe('editions', () => {
     const editionsOf = async (gameId: number) =>
-      (await db.select().from(gameEditions).where(eq(gameEditions.gameId, gameId)).orderBy(gameEditions.ean)).map(
-        ({ ean, source, languages, format, released, boxHeight, contents }) => ({
+      (await db.select().from(gameEditions).where(eq(gameEditions.gameId, gameId)).orderBy(gameEditions.editionKey)).map(
+        ({ editionKey, ean, source, languages, format, released, boxHeight, contents }) => ({
+          editionKey,
           ean,
           source,
           languages,
@@ -458,6 +460,7 @@ describe.skipIf(!process.env.DATABASE_URL)('saveSourceGame (real database)', () 
           source: 'wikidata',
           editions: [
             {
+              editionKey: '9930000000027',
               ean: '9930000000027',
               title: 'Upsert Test Mini',
               languages: ['fr'],
@@ -466,18 +469,72 @@ describe.skipIf(!process.env.DATABASE_URL)('saveSourceGame (real database)', () 
               box: [150, 95, 50],
               contents: ['66 cartes'],
             },
-            { ean: '9930000000010', title: 'Upsert Test', languages: ['de', 'en'] },
+            { editionKey: '9930000000010', ean: '9930000000010', title: 'Upsert Test', languages: ['de', 'en'] },
           ],
         }),
       );
       expect(await editionsOf(gameId!)).toEqual([
-        { ean: '9930000000010', source: 'wikidata', languages: ['de', 'en'], format: null, released: null, boxHeight: null, contents: [] },
-        { ean: '9930000000027', source: 'wikidata', languages: ['fr'], format: 'mini', released: '2024-03-01', boxHeight: 150, contents: ['66 cartes'] },
+        { editionKey: '9930000000010', ean: '9930000000010', source: 'wikidata', languages: ['de', 'en'], format: null, released: null, boxHeight: null, contents: [] },
+        { editionKey: '9930000000027', ean: '9930000000027', source: 'wikidata', languages: ['fr'], format: 'mini', released: '2024-03-01', boxHeight: 150, contents: ['66 cartes'] },
       ]);
 
-      await saveSourceGame(db, record({ source: 'wikidata', editions: [{ ean: '9930000000010', title: 'Upsert Test', languages: ['de'] }] }));
+      await saveSourceGame(db, record({ source: 'wikidata', editions: [{ editionKey: '9930000000010', ean: '9930000000010', title: 'Upsert Test', languages: ['de'] }] }));
       expect(await editionsOf(gameId!)).toEqual([
-        { ean: '9930000000010', source: 'wikidata', languages: ['de'], format: null, released: null, boxHeight: null, contents: [] },
+        { editionKey: '9930000000010', ean: '9930000000010', source: 'wikidata', languages: ['de'], format: null, released: null, boxHeight: null, contents: [] },
+      ]);
+    });
+
+    it('should store an edition without a barcode under its key', async () => {
+      const gameId = await saveSourceGame(db, record({ source: 'wikidata', editions: [{ editionKey: 'mini', title: 'Mini', languages: [] }] }));
+      expect(await editionsOf(gameId!)).toMatchObject([{ editionKey: 'mini', ean: null }]);
+    });
+
+    it('should store two editions without a barcode', async () => {
+      const gameId = await saveSourceGame(
+        db,
+        record({
+          source: 'wikidata',
+          editions: [
+            { editionKey: 'mini', title: 'Mini', languages: [] },
+            { editionKey: 'grand-format', title: 'Grand format', languages: [] },
+          ],
+        }),
+      );
+      expect((await editionsOf(gameId!)).map((e) => e.editionKey)).toEqual(['grand-format', 'mini']);
+    });
+
+    it('should store an edition with a barcode under it', async () => {
+      const gameId = await saveSourceGame(
+        db,
+        record({ source: 'wikidata', editions: [{ editionKey: '9930000000010', ean: '9930000000010', title: 'Upsert Test', languages: [] }] }),
+      );
+      const [edition] = await editionsOf(gameId!);
+      expect(edition!.editionKey).toBe(edition!.ean);
+    });
+
+    it('should merge a stored record saved before editions had keys once the migration has backfilled them', async () => {
+      const gameId = await saveSourceGame(
+        db,
+        record({
+          source: 'wikidata',
+          editions: [
+            { editionKey: '9930000000027', ean: '9930000000027', title: 'Upsert Test Mini', languages: ['fr'] },
+            { editionKey: '9930000000010', ean: '9930000000010', title: 'Upsert Test', languages: ['de'] },
+          ],
+        }),
+      );
+      await db.execute(sql`
+        update source_records set payload = jsonb_set(payload, '{editions}', (select jsonb_agg(e - 'editionKey') from jsonb_array_elements(payload->'editions') e))
+        where source = 'wikidata' and external_id = ${id(1)}`);
+
+      const migration = readFileSync(new URL('../../drizzle/0020_edition_keys.sql', import.meta.url), 'utf8');
+      const backfill = migration.split('--> statement-breakpoint').find((statement) => statement.includes('UPDATE "source_records"'))!;
+      await db.execute(sql.raw(backfill));
+      await db.transaction((tx) => mergeGame(tx, gameId!));
+
+      expect((await editionsOf(gameId!)).map((e) => [e.editionKey, e.ean])).toEqual([
+        ['9930000000010', '9930000000010'],
+        ['9930000000027', '9930000000027'],
       ]);
     });
   });

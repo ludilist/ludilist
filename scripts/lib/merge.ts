@@ -27,7 +27,7 @@ export type MergedGame = {
   ratings: ({ source: DataSource } & SourceRating)[];
   /** Barcodes of every edition, from every source: each reprint and each publisher adds its own. */
   eans: string[];
-  /** Every box of the game, one per barcode, each described by the highest-priority source that lists it. */
+  /** Every box of the game, one per edition key, each described by the highest-priority source that lists it. */
   editions: (SourceEdition & { source: DataSource })[];
 };
 
@@ -64,7 +64,7 @@ export function mergeRecords(records: SourceGame[]): MergedGame {
   const eans = [...new Set(records.flatMap((r) => r.eans ?? []))].sort();
 
   const editions = new Map<string, MergedGame['editions'][number]>();
-  for (const r of ranked) for (const e of r.editions ?? []) if (!editions.has(e.ean)) editions.set(e.ean, { ...e, source: r.source });
+  for (const r of ranked) for (const e of r.editions ?? []) if (!editions.has(e.editionKey)) editions.set(e.editionKey, { ...e, source: r.source });
 
   return {
     facts: facts as MergedGame['facts'],
@@ -73,6 +73,6 @@ export function mergeRecords(records: SourceGame[]): MergedGame {
     provenance,
     ratings,
     eans,
-    editions: [...editions.values()].sort((a, b) => a.ean.localeCompare(b.ean)),
+    editions: [...editions.values()].sort((a, b) => a.editionKey.localeCompare(b.editionKey)),
   };
 }

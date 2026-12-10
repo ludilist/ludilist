@@ -6,7 +6,8 @@ export const STICKER_SIZES = '(min-width: 1024px) 30rem, 88vw';
 
 /** What the gallery needs to know of an edition. */
 export type GalleryEdition = {
-  ean: string;
+  editionKey: string;
+  ean?: string | null;
   publisher: string | null;
   languages: string[];
   format: EditionFormat | null;
@@ -19,7 +20,7 @@ export type GalleryEdition = {
  * languages when they differ from the main box's (else none), and its release.
  */
 export type GalleryImage = EditionImage & {
-  ean: string;
+  editionKey: string;
   publisher: string | null;
   other: { format: EditionFormat | null; languages: string[]; released: string | null } | null;
 };
@@ -29,7 +30,7 @@ const mainFirst = (a: GalleryEdition, b: GalleryEdition) =>
   Number(b.languages.includes('fr')) - Number(a.languages.includes('fr')) ||
   Number(b.format === null) - Number(a.format === null) ||
   (b.released ?? '').localeCompare(a.released ?? '') ||
-  a.ean.localeCompare(b.ean);
+  a.editionKey.localeCompare(b.editionKey);
 
 /**
  * A game's images, built from its editions: every image of its main box in tag order (box front first), then the box
@@ -40,11 +41,11 @@ export function gallery(editions: GalleryEdition[]): GalleryImage[] {
   if (!main) return [];
   const byTag = [...main.images].sort((a, b) => IMAGE_TAGS.indexOf(a.tag) - IMAGE_TAGS.indexOf(b.tag));
   return [
-    ...byTag.map((img) => ({ ...img, ean: main.ean, publisher: main.publisher, other: null })),
+    ...byTag.map((img) => ({ ...img, editionKey: main.editionKey, publisher: main.publisher, other: null })),
     ...others.flatMap((e) => {
       const front = e.images.find((img) => img.tag === 'box-front');
       const languages = e.languages.join() === main.languages.join() ? [] : e.languages;
-      return front ? [{ ...front, ean: e.ean, publisher: e.publisher, other: { format: e.format, languages, released: e.released } }] : [];
+      return front ? [{ ...front, editionKey: e.editionKey, publisher: e.publisher, other: { format: e.format, languages, released: e.released } }] : [];
     }),
   ];
 }

@@ -11,13 +11,13 @@ const image = (tag: ImageTag, name: string): EditionImage => ({
   height: 900,
 });
 
-const edition = (ean: string, overrides: Partial<GalleryEdition> = {}): GalleryEdition => ({
-  ean,
+const edition = (editionKey: string, overrides: Partial<GalleryEdition> = {}): GalleryEdition => ({
+  editionKey,
   publisher: null,
   languages: ['fr'],
   format: null,
   released: '2020-01-01',
-  images: [image('box-front', `${ean}-front`)],
+  images: [image('box-front', `${editionKey}-front`)],
   ...overrides,
 });
 
@@ -38,7 +38,13 @@ describe('gallery', () => {
     });
     expect(gallery([shuffled]).map((i) => i.tag)).toEqual(['box-front', 'box-back', 'box-3d', 'box-3d', 'contents', 'in-play', 'in-play']);
     expect(urls([shuffled])).toEqual(['front.webp', 'back.webp', 'left.webp', 'right.webp', 'eclate.webp', 'game-1.webp', 'game-2.webp']);
-    expect(gallery([shuffled]).every((i) => i.other === null && i.ean === '1')).toBe(true);
+    expect(gallery([shuffled]).every((i) => i.other === null && i.editionKey === '1')).toBe(true);
+  });
+
+  it('should take the images of an edition without a barcode', () => {
+    const result = gallery([edition('mini', { ean: undefined })]);
+    expect(result.map((i) => i.tag)).toEqual(['box-front']);
+    expect(result[0]).toMatchObject({ editionKey: 'mini', other: null });
   });
 
   it('should prefer the French standard box, then the latest', () => {
@@ -47,12 +53,12 @@ describe('gallery', () => {
       edition('standard', { released: '2020-01-01' }),
       edition('english', { languages: ['en'], released: '2024-01-01' }),
     ];
-    expect(gallery(editions)[0]).toMatchObject({ ean: 'standard', other: null });
+    expect(gallery(editions)[0]).toMatchObject({ editionKey: 'standard', other: null });
   });
 
   it('should still pick a main edition when none is French', () => {
     const editions = [edition('old', { languages: ['de'], released: '2019-01-01' }), edition('new', { languages: ['de'], released: '2023-01-01' })];
-    expect(gallery(editions)[0]).toMatchObject({ ean: 'new', other: null });
+    expect(gallery(editions)[0]).toMatchObject({ editionKey: 'new', other: null });
   });
 
   it('should add only the box front of every other edition, marked with what differs', () => {
@@ -65,7 +71,7 @@ describe('gallery', () => {
   });
 
   it('should ignore editions without images', () => {
-    expect(gallery([edition('1', { images: [] }), edition('2')]).map((i) => i.ean)).toEqual(['2']);
+    expect(gallery([edition('1', { images: [] }), edition('2')]).map((i) => i.editionKey)).toEqual(['2']);
     expect(gallery([edition('1', { images: [] })])).toEqual([]);
   });
 });
