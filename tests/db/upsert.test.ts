@@ -232,7 +232,7 @@ describe.skipIf(!process.env.DATABASE_URL)('saveSourceGame (real database)', () 
   });
 
   describe('merged values', () => {
-    it('keeps the Wikidata values when Ludilist data is saved after them', async () => {
+    it('takes the facts Ludilist checked over Wikidata, saved after them, but keeps the Wikidata name', async () => {
       const gameId = await saveSourceGame(
         db,
         record({ source: 'wikidata', externalId: id(21), name: 'Upsert Test Real', minAge: 10, crossIds: { bgg: id(20) } }),
@@ -240,8 +240,8 @@ describe.skipIf(!process.env.DATABASE_URL)('saveSourceGame (real database)', () 
 
       await saveSourceGame(db, record({ source: 'ludilist', externalId: id(20), name: 'Upsert Test Ludilist', minAge: 99, crossIds: { bgg: id(20) } }));
 
-      expect(await gameOf(gameId!)).toMatchObject({ name: 'Upsert Test Real', minAge: 10 });
-      expect((await gameOf(gameId!)).provenance).toMatchObject({ name: 'wikidata', minAge: 'wikidata' });
+      expect(await gameOf(gameId!)).toMatchObject({ name: 'Upsert Test Real', minAge: 99 });
+      expect((await gameOf(gameId!)).provenance).toMatchObject({ name: 'wikidata', minAge: 'ludilist' });
     });
 
     it('stores one rating per rating site', async () => {

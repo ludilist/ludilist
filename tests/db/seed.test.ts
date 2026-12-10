@@ -138,7 +138,7 @@ describe.skipIf(!process.env.DATABASE_URL)('seedLudilist (real database)', () =>
     expect(Object.fromEntries(rows.map((r) => [r.locale, r.slug]))).toEqual({ fr: 'seed-test-jeu', en: 'seed-test-game' });
   });
 
-  it('never overwrites the values of a game imported from Wikidata, but still updates the Ludilist summary', async () => {
+  it('puts its checked facts before those of a game imported from Wikidata, and adds its summary', async () => {
     const bggId = FIRST_TEST_ID + 2;
     await saveSourceGame(db, {
       source: 'wikidata',
@@ -168,7 +168,7 @@ describe.skipIf(!process.env.DATABASE_URL)('seedLudilist (real database)', () =>
     await seedLudilist(db, [ludilistGame(bggId)], noTerms);
 
     const game = await gameOf(bggId);
-    expect(game).toMatchObject({ minAge: 12, maxPlayers: 4, imageUrl: 'https://upload.wikimedia.org/real.jpg' });
+    expect(game).toMatchObject({ name: 'Seed Test Game', minAge: 8, maxPlayers: 5, imageUrl: 'https://upload.wikimedia.org/real.jpg' });
     const [rating] = await db.select().from(gameRatings).where(eq(gameRatings.gameId, game.id));
     expect(rating).toMatchObject({ source: 'wikidata', rank: 12 });
     const summaries = await db.select().from(gameTranslations).where(eq(gameTranslations.gameId, game.id));

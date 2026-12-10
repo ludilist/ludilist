@@ -50,6 +50,12 @@ export function mergeRecords(records: SourceGame[]): MergedGame {
     lists[list] = from?.[list] ?? [];
     if (from) provenance[list] = from.source;
   }
+  // Ludilist names a game's original publisher; the next source's publishers follow, as they hold the local editions.
+  if (provenance.publishers === 'ludilist') {
+    const next = ranked.find((r) => r.source !== 'ludilist' && r.publishers.length > 0);
+    const known = new Set(lists.publishers.map((p) => p.name.toLowerCase()));
+    lists.publishers = [...lists.publishers, ...(next?.publishers.filter((p) => !known.has(p.name.toLowerCase())) ?? [])];
+  }
 
   const titles: Partial<Record<Locale, string>> = {};
   for (const locale of locales) {

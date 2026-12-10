@@ -38,43 +38,64 @@ describe('mergeRecords', () => {
       [wikidata, ludilist],
     ]) {
       const merged = mergeRecords(records);
-      expect(merged.facts).toMatchObject({ name: 'Ticket to Ride', yearPublished: 2004 });
-      expect(merged.provenance).toMatchObject({ name: 'wikidata', yearPublished: 'wikidata' });
+      expect(merged.facts).toMatchObject({ yearPublished: 2003 });
+      expect(merged.provenance).toMatchObject({ yearPublished: 'ludilist' });
     }
   });
 
   it('falls back to the next source when the preferred one has no value, and records where it came from', () => {
-    const merged = mergeRecords([ludilist, wikidata]);
+    const merged = mergeRecords([record({ source: 'ludilist' }), record({ source: 'wikidata', minAge: 8 })]);
     expect(merged.facts.minAge).toBe(8);
-    expect(merged.provenance.minAge).toBe('ludilist');
+    expect(merged.provenance.minAge).toBe('wikidata');
+  });
+
+  it('puts the facts Ludilist checked by hand before Wikidata, but never takes its name, which only labels its entry', () => {
+    const merged = mergeRecords([wikidata, ludilist]);
+    expect(merged.facts).toMatchObject({ name: 'Ticket to Ride', yearPublished: 2003, minAge: 8 });
+    expect(merged.provenance).toMatchObject({ name: 'wikidata', yearPublished: 'ludilist', minAge: 'ludilist' });
   });
 
   it('keeps both ends of a range from the same source', () => {
     const merged = mergeRecords([
-      record({ source: 'ludilist', minPlayers: 2, maxPlayers: 5 }),
-      record({ source: 'wikidata', minPlayers: 2, maxPlayers: null }),
+      record({ source: 'wikidata', minPlayers: 2, maxPlayers: 5 }),
+      record({ source: 'ludilist', minPlayers: 2, maxPlayers: null }),
     ]);
     expect(merged.facts).toMatchObject({ minPlayers: 2, maxPlayers: null });
-    expect(merged.provenance.players).toBe('wikidata');
+    expect(merged.provenance.players).toBe('ludilist');
   });
 
   it('takes each list from the first source that has one', () => {
     const merged = mergeRecords([
-      record({ source: 'ludilist', publishers: [{ name: 'Days of Wonder' }], designers: [{ name: 'Alan Moon' }] }),
-      record({ source: 'wikidata', designers: [{ name: 'Alan R. Moon', bggId: 9 }] }),
+      record({ source: 'ludilist', designers: [{ name: 'Alan Moon' }] }),
+      record({ source: 'wikidata', designers: [{ name: 'Alan R. Moon', bggId: 9 }], artists: [{ name: 'Julien Delval' }] }),
     ]);
-    expect(merged.lists.designers).toEqual([{ name: 'Alan R. Moon', bggId: 9 }]);
-    expect(merged.lists.publishers).toEqual([{ name: 'Days of Wonder' }]);
-    expect(merged.provenance).toMatchObject({ designers: 'wikidata', publishers: 'ludilist' });
+    expect(merged.lists).toMatchObject({ designers: [{ name: 'Alan Moon' }], artists: [{ name: 'Julien Delval' }] });
+    expect(merged.provenance).toMatchObject({ designers: 'ludilist', artists: 'wikidata' });
+  });
+
+  it("lists Ludilist's original publisher first, then the next source's local editions, each publisher once", () => {
+    const merged = mergeRecords([
+      record({ source: 'ludilist', publishers: [{ name: 'Days of Wonder' }] }),
+      record({
+        source: 'wikidata',
+        publishers: [
+          { name: 'Asmodee', wikidata: 'Q1' },
+          { name: 'days of wonder', wikidata: 'Q2' },
+        ],
+      }),
+      record({ source: 'wikipedia-de', publishers: [{ name: 'Kosmos' }] }),
+    ]);
+    expect(merged.lists.publishers).toEqual([{ name: 'Days of Wonder' }, { name: 'Asmodee', wikidata: 'Q1' }]);
+    expect(merged.provenance.publishers).toBe('ludilist');
   });
 
   it('chooses translated titles language by language', () => {
     const merged = mergeRecords([
-      record({ source: 'ludilist', titles: { fr: 'Aventuriers (Ludilist)', en: 'Ticket (Ludilist)' } }),
-      record({ source: 'wikidata', titles: { fr: 'Les Aventuriers du Rail' } }),
+      record({ source: 'ludilist', titles: { fr: 'Les Aventuriers du Rail (Ludilist)' } }),
+      record({ source: 'wikidata', titles: { fr: 'Les Aventuriers du Rail', en: 'Ticket to Ride' } }),
     ]);
-    expect(merged.titles).toEqual({ fr: 'Les Aventuriers du Rail', en: 'Ticket (Ludilist)' });
-    expect(merged.provenance).toMatchObject({ 'title.fr': 'wikidata', 'title.en': 'ludilist' });
+    expect(merged.titles).toEqual({ fr: 'Les Aventuriers du Rail (Ludilist)', en: 'Ticket to Ride' });
+    expect(merged.provenance).toMatchObject({ 'title.fr': 'ludilist', 'title.en': 'wikidata' });
   });
 
   it('takes the notability from Wikidata, the only source that knows it', () => {
@@ -104,12 +125,6 @@ describe('mergeRecords', () => {
       const merged = mergeRecords([record({ source: 'wikidata', rating }), record({ source: 'ludilist' })]);
       expect(merged.ratings).toEqual([{ source: 'wikidata', ...rating }]);
     });
-  });
-
-  it('falls back on the facts Ludilist checked when Wikidata has none, and cites them', () => {
-    const merged = mergeRecords([ludilist, record({ source: 'wikidata', name: 'Ticket to Ride', yearPublished: 2004, minAge: null })]);
-    expect(merged.facts).toMatchObject({ name: 'Ticket to Ride', yearPublished: 2004, minAge: 8 });
-    expect(merged.provenance).toMatchObject({ name: 'wikidata', yearPublished: 'wikidata', minAge: 'ludilist' });
   });
 
   describe('publisher catalogues', () => {
