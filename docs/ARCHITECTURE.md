@@ -55,6 +55,130 @@ Every source goes through the same three steps, so adding a source means writing
 
 Lists (home page, game list, designer and publisher pages) put games with a Ludilist summary first, then complete pages (year and player count) before the others, each by notability: the number of Wikipedia and other Wikimedia pages about a game (Wikidata sitelinks) stands in for a rank.
 
+### Data model
+
+Every table hangs off `games`, one row per game page. A source never writes a game directly: it writes `source_records`, which `game_identifiers` attaches to a game (a link by `source` and `external_id`, not a foreign key), and the merge rebuilds the game and the tables marked *merged* from those records.
+
+Identifiers:
+
+- a game: `games.id`, internal, and in each language `game_translations.slug`, its URL, which never changes;
+- a source record: its `source` and `external_id` (a Wikidata item, a Wikipedia article, or for a publisher catalogue the game's Wikidata item or the catalogue's own key for it);
+- an edition (a box): its game and its edition key, its barcode when it has one, else its title's slug (unique within its game only, and unrelated to a catalogue game's own key);
+- a barcode: `game_eans` holds the barcodes searched and cited, `game_editions` the boxes, one per edition key, each with its barcode when known.
+
+```mermaid
+erDiagram
+    games |o--o{ games : "base_game_id (expansion of)"
+    games ||--|{ game_translations : "one per open language"
+    games ||--o{ game_identifiers : "linked records"
+    game_identifiers |o..|| source_records : "same source and external_id"
+    source_records }o..o| catalogues : "source catalogue-slug"
+    games ||--o{ game_eans : "merged: barcodes"
+    games ||--o{ game_editions : "merged: boxes"
+    game_editions }o..o| catalogues : "source catalogue-slug"
+    games ||--o{ game_ratings : "one per rating site"
+    games ||--o{ game_people : "merged"
+    people ||--o{ game_people : "designer or artist"
+    games ||--o{ game_publishers : "merged"
+    publishers ||--o{ game_publishers : "publishes"
+    publishers ||--o{ publisher_names : "other names"
+    publishers |o--o{ publishers : "parent_id (group)"
+    games ||--o{ game_terms : "merged"
+    terms ||--o{ game_terms : "category, mechanic, award"
+    terms ||--|{ term_translations : "one per language"
+    games ||--o{ content_links : "reviews, videos, rules"
+
+    games {
+        serial id PK
+        text name
+        int base_game_id FK
+        jsonb provenance "source of each value"
+    }
+    game_translations {
+        int game_id PK
+        text locale PK
+        text slug UK "URL, never changes"
+        text summary "written by Ludilist"
+    }
+    source_records {
+        text source PK "wikidata, wikipedia-fr, catalogue-slug..."
+        text external_id PK
+        jsonb payload "SourceGame"
+    }
+    game_identifiers {
+        text source PK
+        text external_id PK
+        int game_id FK
+    }
+    catalogues {
+        text slug PK
+        text name
+        text website
+    }
+    game_eans {
+        int game_id PK
+        text ean PK
+    }
+    game_editions {
+        int game_id PK
+        text edition_key PK "barcode, else title slug"
+        text ean "null when unknown"
+        text source
+        text title
+        text_array languages
+        jsonb images "publisher visuals"
+    }
+    game_ratings {
+        int game_id PK
+        text source PK
+    }
+    people {
+        serial id PK
+        text slug UK
+        text wikidata_id UK
+    }
+    game_people {
+        int game_id PK
+        int person_id PK
+        text role PK
+    }
+    publishers {
+        serial id PK
+        text slug UK
+        text wikidata_id UK
+        int parent_id FK
+    }
+    publisher_names {
+        text slug PK
+        int publisher_id FK
+    }
+    game_publishers {
+        int game_id PK
+        int publisher_id PK
+    }
+    terms {
+        serial id PK
+        text kind "category, mechanic, award"
+        text slug
+    }
+    term_translations {
+        int term_id PK
+        text locale PK
+    }
+    game_terms {
+        int game_id PK
+        int term_id PK
+    }
+    content_links {
+        serial id PK
+        int game_id FK
+        text locale
+        text url
+    }
+```
+
+Solid lines are foreign keys; dotted lines are links by value (`source`, `external_id`). Every column is in `src/lib/db/schema.ts`.
+
 ### Games without a BGG id
 
 Wikidata items without a BGG id are mostly traditional games and variants. Those listed by another game directory (Luding, Myludo, Tric Trac, Spiel des Jahres), or with a publisher, a designer or a date and at least one Wikimedia page, are imported too. Having no id in common with the known games, such an item is left out when a game of the same name, in any language, has the same year or either year is unknown (`scripts/lib/namesakes.ts`): a missing game is better than a duplicate.
