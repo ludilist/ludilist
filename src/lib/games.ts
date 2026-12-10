@@ -207,7 +207,7 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
       ),
       eans: jsonList<string>(sql`select json_agg(ge.ean order by ge.ean) from ${gameEans} ge where ge.game_id = ${games.id}`),
       editions: jsonList<GameEdition>(
-        sql`select json_agg(json_build_object('ean', ed.ean, 'title', ed.title, 'publisher', ed.publisher, 'languages', ed.languages,
+        sql`select json_agg(json_build_object('editionKey', ed.edition_key, 'ean', ed.ean, 'title', ed.title, 'publisher', ed.publisher, 'languages', ed.languages,
               'format', ed.format, 'released', ed.released, 'box', case when ed.box_height is null then null
                 else json_build_array(ed.box_height, ed.box_length, ed.box_depth) end, 'contents', ed.contents, 'images', ed.images)
               order by ed.released desc nulls last, ed.ean)
@@ -266,6 +266,7 @@ export type Game = NonNullable<Awaited<ReturnType<typeof getGame>>>;
 
 /** One box of a game, newest first on its page; `released` is a `YYYY-MM-DD` day and `box` its sides in millimetres. */
 export type GameEdition = {
+  editionKey: string;
   ean: string;
   title: string;
   publisher: string | null;

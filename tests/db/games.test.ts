@@ -309,6 +309,7 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
         expect(game?.editions).toEqual([
           {
             ean: '0992000000024',
+            editionKey: '0992000000024',
             title: 'PREMIER German version',
             publisher: 'Éditions Exemple',
             languages: ['de'],
@@ -320,6 +321,7 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
           },
           {
             ean: '0992000000017',
+            editionKey: '0992000000017',
             title: 'PREMIER',
             publisher: null,
             languages: ['fr'],
