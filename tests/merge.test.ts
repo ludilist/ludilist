@@ -196,17 +196,31 @@ describe('mergeRecords', () => {
       record({
         source: 'catalogue-other',
         editions: [
-          { ean: '2', title: 'Other box', languages: ['de'] },
-          { ean: '1', title: 'Other', languages: ['en'] },
+          { editionKey: '2', ean: '2', title: 'Other box', languages: ['de'] },
+          { editionKey: '1', ean: '1', title: 'Other', languages: ['en'] },
         ],
       }),
-      record({ source: 'catalogue-exemple', editions: [{ ean: '1', title: 'Exemple box', languages: ['fr'], format: 'mini' }] }),
+      record({ source: 'catalogue-exemple', editions: [{ editionKey: '1', ean: '1', title: 'Exemple box', languages: ['fr'], format: 'mini' }] }),
     ]);
 
     expect(merged.editions).toEqual([
-      { ean: '1', title: 'Exemple box', languages: ['fr'], format: 'mini', source: 'catalogue-exemple' },
-      { ean: '2', title: 'Other box', languages: ['de'], source: 'catalogue-other' },
+      { editionKey: '1', ean: '1', title: 'Exemple box', languages: ['fr'], format: 'mini', source: 'catalogue-exemple' },
+      { editionKey: '2', ean: '2', title: 'Other box', languages: ['de'], source: 'catalogue-other' },
     ]);
+  });
+
+  it('should keep two editions without a barcode as two editions', () => {
+    const merged = mergeRecords([
+      record({
+        source: 'catalogue-exemple',
+        editions: [
+          { editionKey: 'mini', title: 'Mini', languages: [] },
+          { editionKey: 'grand-format', title: 'Grand format', languages: [] },
+        ],
+      }),
+    ]);
+
+    expect(merged.editions.map((e) => e.editionKey)).toEqual(['grand-format', 'mini']);
   });
 
   it("should take the image from the publisher's catalogue before Wikidata's, but keep Wikidata's when the catalogue has none", () => {
