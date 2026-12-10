@@ -63,8 +63,8 @@ Identifiers:
 
 - a game: `games.id`, internal, and in each language `game_translations.slug`, its URL, which never changes;
 - a source record: its `source` and `external_id` (a Wikidata item, a Wikipedia article, or for a publisher catalogue the game's Wikidata item or the catalogue's own key for it);
-- an edition (a box): its game and its barcode;
-- a barcode: `game_eans` holds the barcodes searched and cited, `game_editions` the boxes, one per barcode.
+- an edition (a box): its game and its edition key, its barcode when it has one, else its title's slug (unique within its game only, and unrelated to a catalogue game's own key);
+- a barcode: `game_eans` holds the barcodes searched and cited, `game_editions` the boxes, one per edition key, each with its barcode when known.
 
 ```mermaid
 erDiagram
@@ -121,7 +121,8 @@ erDiagram
     }
     game_editions {
         int game_id PK
-        text ean PK
+        text edition_key PK "barcode, else title slug"
+        text ean "null when unknown"
         text source
         text title
         text_array languages
