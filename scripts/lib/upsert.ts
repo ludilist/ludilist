@@ -198,7 +198,8 @@ export async function mergeGame(tx: Tx, gameId: number) {
     await tx.insert(gameEditions).values(
       merged.editions.map((e) => ({
         gameId,
-        ean: e.ean,
+        editionKey: e.editionKey,
+        ean: e.ean ?? null,
         source: e.source,
         title: e.title,
         publisher: e.publisher ?? null,

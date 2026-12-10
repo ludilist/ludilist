@@ -103,11 +103,13 @@ export type EditionFormat = 'mini' | 'giant' | 'xl' | 'deluxe' | 'travel';
 export const EDITION_FORMATS: readonly EditionFormat[] = ['mini', 'giant', 'xl', 'deluxe', 'travel'];
 
 /**
- * One box of a game, identified by its barcode: a language version, a format (Mini, Géant…) or a reprint.
+ * One box of a game: a language version, a format (Mini, Géant…) or a reprint.
+ * `editionKey` identifies it within its game: its barcode when it has one, otherwise a slug of its title.
  * `released` is that box's release (never the game's year); `box` is its height, length and depth in millimetres.
  */
 export type SourceEdition = {
-  ean: string;
+  editionKey: string;
+  ean?: string;
   title: string;
   publisher?: string;
   languages: string[];
@@ -151,7 +153,7 @@ export type SourceGame = {
   crossIds: Partial<Record<SourceName, string>>;
   /** Barcodes of the game's editions, as a publisher catalogue lists them (one per reprint). */
   eans?: string[];
-  /** The boxes of the game this source lists, one per barcode. */
+  /** The boxes of the game this source lists, one per edition key. */
   editions?: SourceEdition[];
   /** Wikidata item of the base game, when this is an expansion (Wikidata P8646, or a catalogue's `expansion` line). */
   expansionOf?: string;

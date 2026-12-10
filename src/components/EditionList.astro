@@ -22,7 +22,7 @@ const details = (edition: GameEdition) =>
     edition.publisher,
     edition.released && t(locale, 'edition.released', { date: month.format(new Date(edition.released)) }),
     edition.box && t(locale, 'edition.box', { size: edition.box.map(cm).join(' × ') }),
-    `EAN ${edition.ean}`,
+    edition.ean && `EAN ${edition.ean}`,
   ].filter(Boolean);
 const contents = (edition: GameEdition) =>
   edition.contents.length > 0 ? t(locale, 'edition.contents', { items: edition.contents.map((item) => contentsItem(item, locale)).join('\u00a0· ') }) : null;
