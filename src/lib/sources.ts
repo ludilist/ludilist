@@ -153,7 +153,7 @@ export type SourceGame = {
   crossIds: Partial<Record<SourceName, string>>;
   /** Barcodes of the game's editions, as a publisher catalogue lists them (one per reprint). */
   eans?: string[];
-  /** The boxes of the game this source lists, one per barcode. */
+  /** The boxes of the game this source lists, one per edition key. */
   editions?: SourceEdition[];
   /** Wikidata item of the base game, when this is an expansion (Wikidata P8646, or a catalogue's `expansion` line). */
   expansionOf?: string;

@@ -267,17 +267,17 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
       ]);
     });
 
-    it('should list an edition without a barcode, after an edition released the same day', async () => {
+    it('should list an edition without a barcode, after an edition with one released the same day', async () => {
       const gameId = testGameIds[1]!;
       await db.insert(gameEditions).values([
-        { gameId, editionKey: '0991000000000', ean: null, source: 'catalogue-exemple', title: 'PREMIER mini', released: '2022-01-15' },
+        { gameId, editionKey: 'premier-mini', ean: null, source: 'catalogue-exemple', title: 'PREMIER mini', released: '2022-01-15' },
         { gameId, editionKey: '0992000000031', ean: '0992000000031', source: 'catalogue-exemple', title: 'PREMIER', released: '2022-01-15' },
       ]);
       try {
         const game = await getGame(db, 'fr', 'premier-du-test');
         expect(game?.editions.map(({ editionKey, ean }) => ({ editionKey, ean }))).toEqual([
-          { editionKey: '0991000000000', ean: null },
           { editionKey: '0992000000031', ean: '0992000000031' },
+          { editionKey: 'premier-mini', ean: null },
         ]);
       } finally {
         await db.delete(gameEditions).where(eq(gameEditions.gameId, gameId));
