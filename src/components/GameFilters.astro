@@ -1,0 +1,239 @@
+---
+import { paths, t, type Locale } from '../i18n';
+import { hasFilters, type Filters } from '../lib/filters';
+import { AGE_STEPS, PLAYER_STEPS, PLAYTIME_STEPS } from '../lib/tracks';
+
+interface Props {
+  locale: Locale;
+  filters: Filters;
+}
+
+const { locale, filters } = Astro.props;
+const active = (['players', 'time', 'age', 'from', 'to'] as const).filter((key) => filters[key] !== undefined).length;
+const rows = [
+  { name: 'players', legend: t(locale, 'game.players'), hint: t(locale, 'filters.playersHint'), steps: PLAYER_STEPS, open: true },
+  { name: 'time', legend: t(locale, 'game.duration'), hint: t(locale, 'filters.timeHint'), steps: PLAYTIME_STEPS, open: false },
+  { name: 'age', legend: t(locale, 'filters.age'), hint: t(locale, 'filters.ageHint'), steps: AGE_STEPS, open: false },
+] as const;
+---
+
+<!-- A plain GET form: the list page reads the criteria from the address, so it works without JavaScript. -->
+<form class="crit" role="search" action={paths.games(locale)} method="get" aria-labelledby="search-title">
+  <h2 id="search-title" class="sr-only">{t(locale, 'search.title')}</h2>
+  <div class="q">
+    <label for="q" class="tag font-bold">{t(locale, 'search.label')}</label>
+    <input id="q" class="field" name="q" type="search" value={filters.q ?? ''} placeholder={t(locale, 'search.placeholder')} maxlength="100" autocomplete="off" enterkeyhint="search" />
+    <button class="control tag" type="submit">{t(locale, 'search.submit')}</button>
+  </div>
+  <details class="more">
+    <summary class="tag font-bold">
+      <span>
+        {t(locale, 'filters.criteria')}
+        {active > 0 && ` · ${active === 1 ? t(locale, 'filters.activeOne') : t(locale, 'filters.activeMany', { n: active })}`}
+      </span>
+      <span class="sign" aria-hidden="true"></span>
+    </summary>
+    {
+      rows.map((row) => (
+        <fieldset>
+          <legend class="tag">
+            <b>{row.legend}</b>
+            <span class="text-mid">{row.hint}</span>
+          </legend>
+          <div class="pick">
+            <label class="any">
+              <input type="radio" name={row.name} value="" checked={filters[row.name] === undefined} />
+              <i class="bx" />
+              <span>{t(locale, 'filters.any')}</span>
+            </label>
+            {row.steps.map((step, i) => (
+              <label>
+                <input type="radio" name={row.name} value={step} checked={filters[row.name] === step} />
+                <i class="bx" />
+                <span>{row.open && i === row.steps.length - 1 ? `${step}+` : step}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))
+    }
+    <fieldset>
+      <legend class="tag">
+        <b>{t(locale, 'filters.year')}</b>
+        <span class="text-mid">{t(locale, 'filters.yearHint')}</span>
+      </legend>
+      <div class="years tag">
+        <label for="from">{t(locale, 'filters.from')}</label>
+        <input id="from" class="field" name="from" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value={filters.from ?? ''} placeholder="1995" />
+        <label for="to">{t(locale, 'filters.to')}</label>
+        <input id="to" class="field" name="to" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value={filters.to ?? ''} placeholder="2026" />
+      </div>
+    </fieldset>
+    <div class="acts">
+      <button class="control tag" type="submit">{t(locale, 'filters.apply')}</button>
+      {hasFilters(filters) && <a class="control tag" href={paths.games(locale)}>{t(locale, 'filters.clear')}</a>}
+    </div>
+  </details>
+</form>
+
+<style>
+  .crit {
+    padding: 1.25rem 1rem 1.5rem;
+    border-bottom: 2px solid var(--color-ink);
+    background: var(--color-sheet);
+  }
+  .q {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+  }
+  .q label {
+    grid-column: 1 / -1;
+  }
+  .more {
+    margin-top: 1.25rem;
+    border-top: 1px solid var(--color-ink);
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.75rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .sign {
+    display: grid;
+    place-items: center;
+    width: 1.625rem;
+    height: 1.625rem;
+    border: 1.25px solid var(--color-ink);
+  }
+  .sign::before {
+    content: '+';
+  }
+  .more[open] .sign {
+    background: var(--color-ink);
+    color: var(--color-sheet);
+  }
+  .more[open] .sign::before {
+    content: '−';
+  }
+  summary:hover .sign,
+  summary:focus-visible .sign {
+    background: var(--color-ink);
+    color: var(--color-sheet);
+  }
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0.875rem 0;
+    border: 0;
+    border-top: 1px solid var(--color-hair);
+  }
+  fieldset:first-of-type {
+    border-top-color: var(--color-ink);
+  }
+  legend {
+    float: left;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    margin-bottom: 0.625rem;
+    padding: 0;
+  }
+  legend + * {
+    clear: both;
+  }
+  .pick {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  /* The whole label is the target: about 38 by 50 px around each box. */
+  .pick label {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    row-gap: 0.25rem;
+    min-width: 2.375rem;
+    padding: 0.375rem 0 0.5rem;
+    cursor: pointer;
+    color: var(--color-mid);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  .pick input {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .pick .bx {
+    background: var(--color-bench);
+  }
+  .pick .any .bx {
+    border-style: dotted;
+  }
+  .pick label:hover .bx::after,
+  .pick input:checked + .bx::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .pick label:hover .bx::after {
+    background: repeating-linear-gradient(135deg, var(--color-ink) 0 1.25px, transparent 1.25px 5px);
+  }
+  .pick input:checked + .bx::after {
+    background: var(--color-ink);
+  }
+  .pick input:checked ~ span {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+  .pick input:focus-visible + .bx {
+    outline: 2px solid var(--color-magenta);
+    outline-offset: 2px;
+  }
+  .years {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  .years input {
+    width: 5.5rem;
+    padding-inline: 0.625rem;
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    letter-spacing: 0.06em;
+  }
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.125rem;
+  }
+  @media (min-width: 64rem) {
+    .crit {
+      padding: 1.75rem 2rem 2rem;
+      border-bottom: 0;
+    }
+    /* Wide screens have room: the criteria stay open, without the toggle. Older browsers keep the toggle. */
+    @supports selector(::details-content) {
+      summary {
+        display: none;
+      }
+      .more::details-content {
+        content-visibility: visible;
+        display: block;
+      }
+    }
+  }
+</style>

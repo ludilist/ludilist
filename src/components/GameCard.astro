@@ -1,0 +1,49 @@
+---
+import { paths, t, type Locale } from '../i18n';
+import { formatAge, formatDuration, formatPlayers } from '../lib/format';
+import type { GameCard } from '../lib/games';
+import { playersTrack } from '../lib/tracks';
+
+interface Props {
+  locale: Locale;
+  game: GameCard;
+  /** Heading level of the entry, to keep a correct h1 → h2 → h3 hierarchy. */
+  heading?: 'h2' | 'h3';
+}
+
+const { locale, game, heading: Heading = 'h3' } = Astro.props;
+const players = formatPlayers(locale, game.minPlayers, game.maxPlayers);
+const facts = [formatDuration(locale, game.minPlaytime, game.maxPlaytime), formatAge(locale, game.minAge)].filter(Boolean);
+const meta = 'text-mid group-hover:text-sheet group-focus-visible:text-sheet';
+---
+
+<li class="outline outline-1 outline-ink">
+  <a href={paths.game(locale, game.slug)} class="group flex h-full items-start gap-x-3.5 p-4 no-underline lg:px-8 lg:py-5">
+    <div class="min-w-0 flex-1">
+      <Heading class="font-bold leading-snug">
+        {game.title}
+        {game.yearPublished && <span class:list={['tag ml-1.5', meta]}>{game.yearPublished}</span>}
+        {game.isExpansion && <span class="tag ml-1.5 whitespace-nowrap border border-current px-1 align-[0.1em] text-[0.75em]">{t(locale, 'card.expansion')}</span>}
+      </Heading>
+      <div class="mt-2.5 flex items-center gap-x-2.5">
+        <ol class="track mini" aria-hidden="true">
+          {playersTrack(game.minPlayers, game.maxPlayers).map((box) => <li><i class:list={['bx', box.state !== 'blank' && box.state]} /></li>)}
+        </ol>
+        {players && <span class="tag whitespace-nowrap">{players}</span>}
+      </div>
+      {
+        facts.length > 0 && (
+          <p class:list={['tag mt-1.5 flex flex-wrap gap-x-2', meta]}>
+            {facts.map((fact, i) => (
+              <>
+                {i > 0 && <span aria-hidden="true">·</span>}
+                <span class="whitespace-nowrap">{fact}</span>
+              </>
+            ))}
+          </p>
+        )
+      }
+    </div>
+    {game.thumbnailUrl && <img src={game.thumbnailUrl} alt="" width="64" height="64" loading="lazy" decoding="async" crossorigin="anonymous" class="size-16 flex-none border border-ink bg-sheet object-contain p-0.5" />}
+  </a>
+</li>

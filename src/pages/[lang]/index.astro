@@ -1,0 +1,55 @@
+---
+import GameCard from '../../components/GameCard.astro';
+import Legend from '../../components/Legend.astro';
+import Base from '../../layouts/Base.astro';
+import { isLocale, locales, paths, t } from '../../i18n';
+import { listTopGames } from '../../lib/games';
+import { cachePage } from '../../lib/cache';
+
+const { lang } = Astro.params;
+if (!isLocale(lang)) return Astro.rewrite('/404');
+const locale = lang;
+
+const db = await Astro.locals.db();
+const { items: top, dataUpdatedAt: updatedAt } = await listTopGames(db, locale, 12);
+cachePage(Astro.cache, ['games']);
+
+const alternates = Object.fromEntries(locales.map((l) => [l, paths.home(l)]));
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'Ludilist',
+    url: new URL(paths.home(locale), Astro.site).href,
+    inLanguage: locale,
+    description: t(locale, 'site.description'),
+  },
+];
+---
+
+<Base locale={locale} title={t(locale, 'home.title')} description={t(locale, 'site.description')} alternates={alternates} jsonLd={jsonLd} updatedAt={updatedAt}>
+  <div class="border-b border-ink lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+    <section class="px-4 pb-7 pt-7 lg:px-8 lg:pb-10 lg:pt-10">
+      <h1 class="display max-w-[16ch] text-[clamp(2.75rem,12vw,4.5rem)]">{t(locale, 'site.tagline')}</h1>
+      <p class="mt-4 max-w-[60ch]">{t(locale, 'home.intro')}</p>
+      <form class="mt-6 grid max-w-[34rem] grid-cols-[minmax(0,1fr)_auto] gap-2" role="search" action={paths.games(locale)} method="get">
+        <label for="home-q" class="tag col-span-2 font-bold">{t(locale, 'search.title')}</label>
+        <input id="home-q" class="field" name="q" type="search" placeholder={t(locale, 'search.placeholder')} maxlength="100" autocomplete="off" enterkeyhint="search" />
+        <button class="control tag" type="submit">{t(locale, 'search.submit')}</button>
+      </form>
+    </section>
+    <section class="border-t border-ink px-4 pb-6 pt-5 lg:border-l lg:border-t-0 lg:px-8 lg:pb-7 lg:pt-10" aria-labelledby="legend-heading">
+      <h2 id="legend-heading" class="tag mb-3.5 text-sm font-bold">{t(locale, 'game.legend')}</h2>
+      <Legend locale={locale} />
+    </section>
+  </div>
+  <section aria-labelledby="top-heading">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 px-4 py-2 lg:px-8">
+      <h2 id="top-heading" class="tag text-sm font-bold">{t(locale, 'home.topGames')}</h2>
+      <a href={paths.games(locale)} class="control tag">{t(locale, 'home.allGames')}</a>
+    </div>
+    <ul class="grid gap-px pt-px sm:grid-cols-2 lg:grid-cols-3">
+      {top.map((game) => <GameCard locale={locale} game={game} />)}
+    </ul>
+  </section>
+</Base>

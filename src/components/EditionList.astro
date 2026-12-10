@@ -1,0 +1,73 @@
+---
+import { formatNumber, t, type Locale } from '../i18n';
+import { contentsItem } from '../lib/contents';
+import type { GameEdition } from '../lib/games';
+
+interface Props {
+  locale: Locale;
+  editions: GameEdition[];
+}
+
+const { locale, editions } = Astro.props;
+
+const languageNames = new Intl.DisplayNames([locale], { type: 'language' });
+const languagesOf = (edition: GameEdition) =>
+  edition.languages.length > 0
+    ? new Intl.ListFormat(locale, { type: 'conjunction' }).format(edition.languages.map((code) => languageNames.of(code) ?? code))
+    : t(locale, 'edition.unknownLanguage');
+const month = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const cm = (mm: number) => formatNumber(locale, mm / 10, mm % 10 === 0 ? 0 : 1);
+const details = (edition: GameEdition) =>
+  [
+    edition.publisher,
+    edition.released && t(locale, 'edition.released', { date: month.format(new Date(edition.released)) }),
+    edition.box && t(locale, 'edition.box', { size: edition.box.map(cm).join(' × ') }),
+    `EAN ${edition.ean}`,
+  ].filter(Boolean);
+const contents = (edition: GameEdition) =>
+  edition.contents.length > 0 ? t(locale, 'edition.contents', { items: edition.contents.map((item) => contentsItem(item, locale)).join('\u00a0· ') }) : null;
+const label = (edition: GameEdition) => [languagesOf(edition), edition.format && t(locale, `edition.format.${edition.format}`)].filter(Boolean).join(' · ');
+
+// The reader's language first; the others stay on the page, folded, for readers of other languages and search engines.
+const own = editions.filter((e) => e.languages.includes(locale));
+const others = editions.filter((e) => !e.languages.includes(locale));
+const otherLanguages = [...new Set(others.flatMap((e) => e.languages))]
+  .map((code) => languageNames.of(code) ?? code)
+  .sort((a, b) => a.localeCompare(b, locale));
+---
+
+{
+  own.length > 0 && (
+    <dl class="rows">
+      {own.map((edition) => (
+        <div>
+          <dt class="tag text-mid">{label(edition)}</dt>
+          <dd>
+            {details(edition).join(' · ')}
+            {contents(edition) && <span class="mt-1 block text-mid">{contents(edition)}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+{
+  others.length > 0 && (
+    <details class:list={[own.length > 0 && 'mt-4']} open={own.length === 0}>
+      <summary class="tag cursor-pointer py-2">
+        {own.length > 0 ? t(locale, 'game.otherEditions', { n: others.length, languages: otherLanguages.join(', ') }) : `${t(locale, 'game.editions')} (${others.length})`}
+      </summary>
+      <dl class="rows mt-2">
+        {others.map((edition) => (
+          <div>
+            <dt class="tag text-mid">{label(edition)}</dt>
+            <dd>
+              {details(edition).join(' · ')}
+              {contents(edition) && <span class="mt-1 block text-mid">{contents(edition)}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  )
+}

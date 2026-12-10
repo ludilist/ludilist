@@ -1,0 +1,96 @@
+{
+  "page": {
+    "batchcomplete": true,
+    "query": {
+      "pages": [
+        {
+          "ns": 6,
+          "title": "File:Does not exist zzz.jpg",
+          "missing": true,
+          "imagerepository": ""
+        },
+        {
+          "pageid": 5760877,
+          "ns": 6,
+          "title": "File:Nepomuk 280 - Osadníci z Katanu.jpg",
+          "imagerepository": "local",
+          "imageinfo": [
+            {
+              "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Nepomuk_280_-_Osadn%C3%ADci_z_Katanu.jpg/500px-Nepomuk_280_-_Osadn%C3%ADci_z_Katanu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "descriptionurl": "https://commons.wikimedia.org/wiki/File:Nepomuk_280_-_Osadn%C3%ADci_z_Katanu.jpg",
+              "extmetadata": {
+                "Artist": {
+                  "value": "<a href=\"//commons.wikimedia.org/wiki/User:Jedudedek\" title=\"User:Jedudedek\">Matěj Baťha</a>"
+                },
+                "LicenseShortName": {
+                  "value": "CC BY-SA 3.0"
+                },
+                "LicenseUrl": {
+                  "value": "https://creativecommons.org/licenses/by-sa/3.0"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "pageid": 9778323,
+          "ns": 6,
+          "title": "File:Deskohraní 08-09-27 212.jpg",
+          "imagerepository": "local",
+          "imageinfo": [
+            {
+              "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Deskohran%C3%AD_08-09-27_212.jpg/500px-Deskohran%C3%AD_08-09-27_212.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "descriptionurl": "https://commons.wikimedia.org/wiki/File:Deskohran%C3%AD_08-09-27_212.jpg",
+              "extmetadata": {
+                "Artist": {
+                  "value": "<a href=\"//commons.wikimedia.org/wiki/User:Jedudedek\" title=\"User:Jedudedek\">Matěj Baťha</a>"
+                },
+                "LicenseShortName": {
+                  "value": "CC BY-SA 3.0"
+                },
+                "LicenseUrl": {
+                  "value": "https://creativecommons.org/licenses/by-sa/3.0"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "thumbnail": {
+    "batchcomplete": true,
+    "query": {
+      "pages": [
+        {
+          "ns": 6,
+          "title": "File:Does not exist zzz.jpg",
+          "missing": true,
+          "imagerepository": ""
+        },
+        {
+          "pageid": 5760877,
+          "ns": 6,
+          "title": "File:Nepomuk 280 - Osadníci z Katanu.jpg",
+          "imagerepository": "local",
+          "imageinfo": [
+            {
+              "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Nepomuk_280_-_Osadn%C3%ADci_z_Katanu.jpg/120px-Nepomuk_280_-_Osadn%C3%ADci_z_Katanu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+            }
+          ]
+        },
+        {
+          "pageid": 9778323,
+          "ns": 6,
+          "title": "File:Deskohraní 08-09-27 212.jpg",
+          "imagerepository": "local",
+          "imageinfo": [
+            {
+              "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Deskohran%C3%AD_08-09-27_212.jpg/120px-Deskohran%C3%AD_08-09-27_212.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.env
+.env.*
+!.env.example
+.dev.vars
+*.log
+.DS_Store
+worker-configuration.d.ts
+lh.json
+test-results/
+playwright-report/
+
+# Personal Claude Code instructions; shared rules live in AGENTS.md
+CLAUDE.md
+
+# Private roadmap; public docs are docs/ARCHITECTURE.md and docs/DECISIONS.md
+docs/PLAN.md
+
+# Private data (see scripts/lib/private-data.ts): kept in the private repository, never here
+data/ludilist-games.json

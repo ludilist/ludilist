@@ -1,0 +1,1 @@
+CREATE INDEX "source_records_fetched_at_idx" ON "source_records" USING btree ("fetched_at");

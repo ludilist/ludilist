@@ -1,0 +1,282 @@
+---
+import GameCard from './GameCard.astro';
+import Base from '../layouts/Base.astro';
+import { locales, paths, t, type Locale } from '../i18n';
+import type { Credit, CreditKind, PublisherFacts } from '../lib/credits';
+import CommonsCredit from './CommonsCredit.astro';
+import type { GameCard as Card } from '../lib/games';
+
+interface Props {
+  locale: Locale;
+  kind: CreditKind;
+  /** A publisher's page also shows what Wikidata says of it. */
+  credit: Credit & { artistTotal?: number } & Partial<PublisherFacts>;
+  games: Card[];
+  page: number;
+  lastPage: number;
+  /** Games they illustrated, for a designer who is also an artist (first page only). */
+  illustrated?: Card[];
+  updatedAt: Date | null;
+}
+
+const { locale, kind, credit, games, page, lastPage, illustrated = [], updatedAt } = Astro.props;
+const pathOf = (l: Locale, p = 1) => (kind === 'designer' ? paths.designer(l, credit.slug, p) : paths.publisher(l, credit.slug, p));
+const alternates = Object.fromEntries(locales.map((l) => [l, pathOf(l, page)]));
+const pageUrl = new URL(pathOf(locale, page), Astro.site).href;
+const countLabel = (n: number) => `${n} ${t(locale, n === 1 ? 'filters.countOne' : 'filters.countMany')}`;
+const years =
+  credit.firstYear === null
+    ? null
+    : credit.firstYear === credit.lastYear
+      ? String(credit.firstYear)
+      : t(locale, 'credit.yearsValue', { first: credit.firstYear, last: credit.lastYear! });
+// Wikidata may close a publisher when it was bought; its games say whether it still publishes.
+const dissolved = credit.dissolved && (credit.lastYear === null || credit.lastYear <= credit.dissolved) ? credit.dissolved : null;
+const country = credit.country ? new Intl.DisplayNames([locale], { type: 'region' }).of(credit.country) : null;
+const articleLocale = credit.wikipedia?.[locale] ? locale : credit.wikipedia?.en ? 'en' : null;
+const article = articleLocale
+  ? { title: credit.wikipedia![articleLocale]!, url: `https://${articleLocale}.wikipedia.org/wiki/${encodeURIComponent(credit.wikipedia![articleLocale]!.replaceAll(' ', '_'))}` }
+  : null;
+const website = credit.website ? { url: credit.website, host: new URL(credit.website).hostname.replace(/^www\./, '') } : null;
+const wikidataUrl = credit.wikidataId ? `https://www.wikidata.org/wiki/${credit.wikidataId}` : null;
+const logo = credit.logoUrl && credit.logoCredit?.from === 'commons' ? { url: credit.logoUrl, credit: credit.logoCredit } : null;
+const fromWikidata = Boolean(country || credit.founded || dissolved || credit.parent || website || article);
+const heading = page > 1 ? `${credit.name} · ${t(locale, 'games.page', { page })}` : credit.name;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': kind === 'designer' ? 'Person' : 'Organization',
+    name: credit.name,
+    url: new URL(pathOf(locale), Astro.site).href,
+    ...(credit.founded ? { foundingDate: String(credit.founded) } : {}),
+    ...(dissolved ? { dissolutionDate: String(dissolved) } : {}),
+    ...(logo ? { logo: logo.url } : {}),
+    ...(credit.parent ? { parentOrganization: { '@type': 'Organization', name: credit.parent.name, url: new URL(paths.publisher(locale, credit.parent.slug), Astro.site).href } } : {}),
+    ...(wikidataUrl || website || article ? { sameAs: [website?.url, wikidataUrl, article?.url].filter(Boolean) } : {}),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: t(locale, 'breadcrumb.home'), item: new URL(paths.home(locale), Astro.site).href },
+      { '@type': 'ListItem', position: 2, name: t(locale, 'nav.games'), item: new URL(paths.games(locale), Astro.site).href },
+      { '@type': 'ListItem', position: 3, name: credit.name, item: pageUrl },
+    ],
+  },
+];
+---
+
+<Base
+  locale={locale}
+  updatedAt={updatedAt}
+  title={`${t(locale, `credit.title.${kind}`, { name: credit.name })}${page > 1 ? ` · ${t(locale, 'games.page', { page })}` : ''} | Ludilist`}
+  description={t(locale, `credit.description.${kind}`, { name: credit.name, n: credit.total })}
+  alternates={alternates}
+  jsonLd={jsonLd}
+  noindex={!credit.indexable}
+  crumbs={[
+    { label: t(locale, 'breadcrumb.home'), href: paths.home(locale) },
+    { label: t(locale, 'nav.games'), href: paths.games(locale) },
+  ]}
+>
+  <header class="border-b border-ink px-4 pb-6 pt-6 lg:px-8 lg:pb-9 lg:pt-9">
+    <h1 class="display text-[clamp(2.5rem,11vw,4.25rem)]">{heading}</h1>
+    <p class="mt-3 text-mid">{t(locale, `credit.${kind}`)}</p>
+  </header>
+  <div class="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <section class="facts border-b-2 border-ink px-4 pb-6 pt-5 lg:border-b-0 lg:px-8 lg:pb-8 lg:pt-7" aria-labelledby="facts-heading">
+      <h2 id="facts-heading" class="tag mb-3.5 text-sm font-bold">{t(locale, 'credit.facts')}</h2>
+      {
+        logo && (
+          <figure class="logo mb-5">
+            <img src={logo.url} alt={t(locale, 'credit.logoAlt', { name: credit.name })} width="240" height="96" decoding="async" crossorigin="anonymous" />
+            <figcaption>
+              <CommonsCredit label={t(locale, 'credit.logoCredit')} credit={logo.credit} />
+            </figcaption>
+          </figure>
+        )
+      }
+      <dl class="rows">
+        <div>
+          <dt class="tag text-mid">{t(locale, 'credit.games')}</dt>
+          <dd class="font-mono tabular-nums">{credit.total}</dd>
+        </div>
+        {
+          years && (
+            <div>
+              <dt class="tag text-mid">{t(locale, 'credit.years')}</dt>
+              <dd class="font-mono tabular-nums">{years}</dd>
+            </div>
+          )
+        }
+        {
+          country && (
+            <div>
+              <dt class="tag text-mid">{t(locale, 'credit.country')}</dt>
+              <dd>{country}</dd>
+            </div>
+          )
+        }
+        {
+          credit.founded && (
+            <div>
+              <dt class="tag text-mid">{t(locale, 'credit.founded')}</dt>
+              <dd class="font-mono tabular-nums">{credit.founded}</dd>
+            </div>
+          )
+        }
+        {
+          dissolved && (
+            <div>
+              <dt class="tag text-mid">{t(locale, 'credit.dissolved')}</dt>
+              <dd class="font-mono tabular-nums">{dissolved}</dd>
+            </div>
+          )
+        }
+        {
+          credit.parent && (
+            <div>
+              <dt class="tag text-mid">{t(locale, 'credit.group')}</dt>
+              <dd>
+                <a href={paths.publisher(locale, credit.parent.slug)}>{credit.parent.name}</a>
+              </dd>
+            </div>
+          )
+        }
+        {
+          website && (
+            <div>
+              <dt class="tag text-mid">{t(locale, 'credit.website')}</dt>
+              <dd>
+                <a class="break-all" href={website.url} rel="noopener">
+                  {website.host}
+                </a>
+              </dd>
+            </div>
+          )
+        }
+        {
+          article && (
+            <div>
+              <dt class="tag text-mid">{t(locale, 'credit.wikipedia')}</dt>
+              <dd>
+                <a href={article.url} hreflang={articleLocale!} rel="noopener">
+                  {article.title}
+                </a>
+              </dd>
+            </div>
+          )
+        }
+        {
+          credit.related.length > 0 && (
+            <div>
+              <dt class="tag text-mid">{t(locale, kind === 'designer' ? 'credit.workedWith' : 'credit.published')}</dt>
+              <dd>
+                <ul class="grid gap-1">
+                  {credit.related.map((person) => (
+                    <li>
+                      <a href={paths.designer(locale, person.slug)}>{person.name}</a>
+                      <span class="tag ml-1.5 text-mid">{countLabel(person.games)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )
+        }
+        {
+          !!credit.artistTotal && (
+            <div>
+              <dt class="tag text-mid">{t(locale, 'credit.asArtist')}</dt>
+              <dd class="font-mono tabular-nums">{credit.artistTotal}</dd>
+            </div>
+          )
+        }
+      </dl>
+      <p class="mt-4 max-w-[60ch] text-[0.9375rem] text-mid">{t(locale, 'credit.sourceNote')}</p>
+      {
+        kind === 'designer' && wikidataUrl && (
+          <p class="mt-2 max-w-[60ch] text-[0.9375rem] text-mid">
+            {t(locale, 'credit.onWikidata')}{' '}
+            <a class="src" href={wikidataUrl} rel="noopener">
+              Wikidata
+            </a>
+          </p>
+        )
+      }
+      {
+        fromWikidata && wikidataUrl && (
+          <p class="mt-2 max-w-[60ch] text-[0.9375rem] text-mid">
+            {t(locale, 'credit.factsFrom')}{' '}
+            <a class="src" href={wikidataUrl} rel="noopener">
+              Wikidata
+            </a>
+          </p>
+        )
+      }
+    </section>
+    <div class="lg:border-l lg:border-ink">
+      <section aria-labelledby="games-heading">
+        <h2 id="games-heading" class="tag border-b border-ink bg-ink px-4 py-3.5 text-sheet lg:px-8 lg:py-4">
+          <b class="mr-1.5 font-mono text-xl tracking-[0.06em]">{credit.total}</b>
+          {t(locale, credit.total === 1 ? 'filters.countOne' : 'filters.countMany')}
+        </h2>
+        <ul class="grid gap-px sm:grid-cols-2">
+          {games.map((game) => <GameCard locale={locale} game={game} heading="h3" />)}
+        </ul>
+        {
+          lastPage > 1 && (
+            <nav
+              class="tag mt-px flex items-center justify-between gap-3 border-t border-ink px-4 py-4 lg:px-8"
+              aria-label={t(locale, 'games.pageOf', { page, total: lastPage })}
+            >
+              {page > 1 ? (
+                <a href={pathOf(locale, page - 1)} rel="prev" class="control">
+                  {t(locale, 'games.previous')}
+                </a>
+              ) : (
+                <span />
+              )}
+              <span class="text-mid">{t(locale, 'games.pageOf', { page, total: lastPage })}</span>
+              {page < lastPage ? (
+                <a href={pathOf(locale, page + 1)} rel="next" class="control">
+                  {t(locale, 'games.next')}
+                </a>
+              ) : (
+                <span />
+              )}
+            </nav>
+          )
+        }
+      </section>
+      {
+        illustrated.length > 0 && (
+          <section class="mt-px border-t border-ink" aria-labelledby="illustrated-heading">
+            <h2 id="illustrated-heading" class="tag border-b border-ink px-4 py-3.5 font-bold lg:px-8 lg:py-4">
+              {t(locale, 'credit.asArtist')}
+            </h2>
+            <ul class="grid gap-px sm:grid-cols-2">
+              {illustrated.map((game) => (
+                <GameCard locale={locale} game={game} heading="h3" />
+              ))}
+            </ul>
+          </section>
+        )
+      }
+    </div>
+  </div>
+</Base>
+
+<style>
+  .facts {
+    background: var(--color-sheet);
+  }
+  .logo img {
+    width: auto;
+    max-width: 15rem;
+    height: 6rem;
+    object-fit: contain;
+    object-position: left center;
+  }
+</style>

@@ -1,0 +1,226 @@
+---
+import { t, type Locale } from '../i18n';
+import { STICKER_SIZES } from '../lib/gallery';
+import { imageAlt } from '../lib/seo';
+import type { ImageCredit } from '../lib/sources';
+import CommonsCredit from './CommonsCredit.astro';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  /** The images, the main one first, each with what it shows when known. Several form a pile of stickers turned with arrows, without JavaScript: each arrow links to its neighbour, and `:target` brings it to the top. */
+  images: { src: string; srcset?: string; width: number; height: number; caption: string | null }[];
+  source?: { name: string; url: string | null } | null;
+  /** Who to credit for the images: a Commons author and license, a Wikipedia box, or the publisher who gave them. */
+  credit?: ImageCredit | null;
+}
+
+const { locale, title, images, source, credit } = Astro.props;
+const several = images.length > 1;
+---
+
+{
+  images.length === 0 ? (
+    <div class="frame dotted empty">
+      <p>{t(locale, 'game.noImage')}</p>
+    </div>
+  ) : (
+    <>
+      <div class:list={['pile', several && 'several']} role={several ? 'region' : undefined} aria-label={several ? t(locale, 'game.images') : undefined}>
+        <ul>
+          {images.map(({ src, srcset, width, height, caption }, i) => {
+            const total = images.length;
+            const previous = ((i - 1 + total) % total) + 1;
+            const next = ((i + 1) % total) + 1;
+            return (
+              <li id={`image-${i + 1}`}>
+                <figure>
+                  <div class="stage">
+                    <div class="sticker">
+                      <img
+                        src={src}
+                        srcset={srcset}
+                        sizes={srcset && STICKER_SIZES}
+                        alt={imageAlt(locale, title, caption)}
+                        width={width}
+                        height={height}
+                        class:list={[srcset && 'sized']}
+                        style={srcset ? `--ratio: ${width / height}` : undefined}
+                        loading={i === 0 ? 'eager' : 'lazy'}
+                        fetchpriority={i === 0 ? 'high' : 'auto'}
+                        decoding="async"
+                        crossorigin="anonymous"
+                      />
+                    </div>
+                  </div>
+                  {caption && <figcaption>{caption}</figcaption>}
+                </figure>
+                {several && (
+                  <p class="turn tag">
+                    <a class="control" href={`#image-${previous}`} aria-label={t(locale, 'game.imagePrevious')}>
+                      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+                    </a>
+                    <span>{t(locale, 'game.imageCaption', { n: i + 1, total })}</span>
+                    <a class="control" href={`#image-${next}`} aria-label={t(locale, 'game.imageNext')}>
+                      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
+                    </a>
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      {credit?.from === 'wikipedia' ? (
+        <p class="tag from">
+          {t(locale, 'game.imageCredit')} {t(locale, 'game.imageBox')}
+          <span aria-hidden="true"> · </span>
+          <a class="src whitespace-nowrap" href={credit.pageUrl} rel="noopener">
+            {t(locale, 'game.imageFromWikipedia')}
+          </a>
+        </p>
+      ) : credit?.from === 'publisher' ? (
+        <p class="tag from">
+          {t(locale, 'game.imageCredit')}{' '}
+          {credit.pageUrl ? (
+            <a class="src" href={credit.pageUrl} rel="noopener">{t(locale, 'game.imagePublisher', { name: credit.name })}</a>
+          ) : (
+            <span class="src">{t(locale, 'game.imagePublisher', { name: credit.name })}</span>
+          )}
+        </p>
+      ) : credit?.from === 'commons' ? (
+        <CommonsCredit label={t(locale, 'game.imageCredit')} credit={credit} />
+      ) : source && (
+        <p class="tag from">
+          {t(locale, 'game.imageFrom')}{' '}
+          {source.url ? <a class="src" href={source.url} rel="noopener">{source.name}</a> : <span class="src">{source.name}</span>}
+        </p>
+      )}
+    </>
+  )
+}
+
+<style>
+  .frame {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border: 1.25px solid var(--color-ink);
+    background-color: var(--color-sheet);
+    overflow: hidden;
+  }
+  .empty {
+    aspect-ratio: auto;
+    display: grid;
+    place-items: center;
+    border-style: dotted;
+    text-align: center;
+  }
+  .empty p {
+    margin: 1rem;
+    padding: 0.5rem 0.875rem;
+    border: 1.25px solid var(--color-ink);
+    background: var(--color-sheet);
+    font-size: 0.9375rem;
+  }
+
+  /* Each image is a sticker: the whole photo, uncropped, in a white die-cut border, stuck slightly askew on the sheet. */
+  .pile {
+    overflow-x: clip;
+  }
+  .pile ul {
+    display: grid;
+  }
+  .stage {
+    container-type: size;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+  }
+  .sticker {
+    padding: 0.45rem;
+    background: #fff;
+    box-shadow:
+      0 1px 1.5px rgb(0 0 0 / 0.18),
+      0 6px 14px rgb(0 0 0 / 0.14);
+    transform: rotate(-1.5deg);
+    transition: transform 0.35s var(--ease-ink);
+  }
+  .sticker img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: calc(100cqw - 3rem);
+    max-height: calc(100cqh - 2rem);
+  }
+  /* A publisher's image, whose size is known: drawn as large as the stage allows from its ratio before it loads, so the sticker never grows when it arrives. */
+  .sticker img.sized {
+    width: min(100cqw - 3rem, (100cqh - 2rem) * var(--ratio));
+  }
+  figcaption {
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+
+  /* The pile: every sticker in the same place. The one on top is the targeted one, or the first; the next one peeks out from behind it. */
+  .several li {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    scroll-margin-top: 1rem;
+  }
+  .several li:target,
+  .several ul:not(:has(li:target)) li:first-child {
+    z-index: 2;
+    visibility: visible;
+  }
+  .several li:target + li,
+  .several ul:not(:has(li:target)) li:first-child + li,
+  .several ul:has(li:last-child:target) li:first-child {
+    z-index: 1;
+    visibility: visible;
+  }
+  /* Stickers deeper in the pile are not drawn at all, so their lazy images wait until they come up instead of loading with the first one. */
+  .several li .stage {
+    display: none;
+  }
+  .several li:target .stage,
+  .several ul:not(:has(li:target)) li:first-child .stage,
+  .several li:target + li .stage,
+  .several ul:not(:has(li:target)) li:first-child + li .stage,
+  .several ul:has(li:last-child:target) li:first-child .stage {
+    display: grid;
+  }
+  .several li:target + li :is(figcaption, .turn),
+  .several ul:not(:has(li:target)) li:first-child + li :is(figcaption, .turn),
+  .several ul:has(li:last-child:target) li:first-child :is(figcaption, .turn) {
+    visibility: hidden;
+  }
+  .several li:target + li .sticker,
+  .several ul:not(:has(li:target)) li:first-child + li .sticker,
+  .several ul:has(li:last-child:target) li:first-child .sticker {
+    transform: translate(16%, 3%) rotate(5deg) scale(0.9);
+  }
+  .turn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.875rem;
+    margin-top: 0.75rem;
+    color: var(--color-mid);
+  }
+  .turn svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: square;
+  }
+  .from {
+    margin-top: 0.75rem;
+    color: var(--color-mid);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sticker {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ludilist",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // Local development only: the production configuration is kept outside this repository.
+      "id": "00000000000000000000000000000000",
+      // Local database used by `pnpm dev` (see README.md).
+      "localConnectionString": "postgres://ludilist:ludilist@localhost:5432/ludilist"
+    }
+  ]
+}

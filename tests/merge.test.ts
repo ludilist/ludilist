@@ -1,0 +1,220 @@
+import { describe, expect, it } from 'vitest';
+import { mergeRecords } from '../scripts/lib/merge';
+import type { SourceGame } from '../src/lib/sources';
+
+const record = (overrides: Partial<SourceGame>): SourceGame => ({
+  source: 'ludilist',
+  externalId: '9209',
+  name: 'Ticket to Ride',
+  titles: {},
+  yearPublished: null,
+  minPlayers: null,
+  maxPlayers: null,
+  minPlaytime: null,
+  maxPlaytime: null,
+  minAge: null,
+  imageUrl: null,
+  thumbnailUrl: null,
+  imageCredit: null,
+  designers: [],
+  artists: [],
+  publishers: [],
+  mechanics: [],
+  categories: [],
+  awards: [],
+  rating: null,
+  notability: null,
+  crossIds: {},
+  ...overrides,
+});
+
+describe('mergeRecords', () => {
+  const ludilist = record({ source: 'ludilist', name: 'Ticket to Ride (Ludilist)', yearPublished: 2003, minAge: 8 });
+  const wikidata = record({ source: 'wikidata', name: 'Ticket to Ride', yearPublished: 2004 });
+
+  it('takes the value of the highest-priority source, whatever the order of the records', () => {
+    for (const records of [
+      [ludilist, wikidata],
+      [wikidata, ludilist],
+    ]) {
+      const merged = mergeRecords(records);
+      expect(merged.facts).toMatchObject({ name: 'Ticket to Ride', yearPublished: 2004 });
+      expect(merged.provenance).toMatchObject({ name: 'wikidata', yearPublished: 'wikidata' });
+    }
+  });
+
+  it('falls back to the next source when the preferred one has no value, and records where it came from', () => {
+    const merged = mergeRecords([ludilist, wikidata]);
+    expect(merged.facts.minAge).toBe(8);
+    expect(merged.provenance.minAge).toBe('ludilist');
+  });
+
+  it('keeps both ends of a range from the same source', () => {
+    const merged = mergeRecords([
+      record({ source: 'ludilist', minPlayers: 2, maxPlayers: 5 }),
+      record({ source: 'wikidata', minPlayers: 2, maxPlayers: null }),
+    ]);
+    expect(merged.facts).toMatchObject({ minPlayers: 2, maxPlayers: null });
+    expect(merged.provenance.players).toBe('wikidata');
+  });
+
+  it('takes each list from the first source that has one', () => {
+    const merged = mergeRecords([
+      record({ source: 'ludilist', publishers: [{ name: 'Days of Wonder' }], designers: [{ name: 'Alan Moon' }] }),
+      record({ source: 'wikidata', designers: [{ name: 'Alan R. Moon', bggId: 9 }] }),
+    ]);
+    expect(merged.lists.designers).toEqual([{ name: 'Alan R. Moon', bggId: 9 }]);
+    expect(merged.lists.publishers).toEqual([{ name: 'Days of Wonder' }]);
+    expect(merged.provenance).toMatchObject({ designers: 'wikidata', publishers: 'ludilist' });
+  });
+
+  it('chooses translated titles language by language', () => {
+    const merged = mergeRecords([
+      record({ source: 'ludilist', titles: { fr: 'Aventuriers (Ludilist)', en: 'Ticket (Ludilist)' } }),
+      record({ source: 'wikidata', titles: { fr: 'Les Aventuriers du Rail' } }),
+    ]);
+    expect(merged.titles).toEqual({ fr: 'Les Aventuriers du Rail', en: 'Ticket (Ludilist)' });
+    expect(merged.provenance).toMatchObject({ 'title.fr': 'wikidata', 'title.en': 'ludilist' });
+  });
+
+  it('takes the notability from Wikidata, the only source that knows it', () => {
+    const merged = mergeRecords([record({ source: 'ludilist' }), record({ source: 'wikidata', notability: 42 })]);
+    expect(merged.facts.notability).toBe(42);
+  });
+
+  it('keeps an image with its own credit, never with the credit of another source', () => {
+    const credit = {
+      from: 'commons' as const,
+      author: 'Matěj Baťha',
+      license: 'CC BY-SA 3.0',
+      licenseUrl: null,
+      pageUrl: 'https://commons.wikimedia.org/wiki/File:A.jpg',
+    };
+    const merged = mergeRecords([
+      record({ source: 'wikidata', imageUrl: 'https://upload.wikimedia.org/box.jpg' }),
+      record({ source: 'wikipedia-de', imageUrl: 'https://upload.wikimedia.org/a.jpg', imageCredit: credit }),
+    ]);
+    expect(merged.facts).toMatchObject({ imageUrl: 'https://upload.wikimedia.org/box.jpg', imageCredit: null });
+  });
+
+  describe('ratings', () => {
+    const rating = { rank: 200, average: 7.4, bayesAverage: 7.3, usersRated: 90_000, weight: 1.8 };
+
+    it('keeps one rating per rating site instead of merging them', () => {
+      const merged = mergeRecords([record({ source: 'wikidata', rating }), record({ source: 'ludilist' })]);
+      expect(merged.ratings).toEqual([{ source: 'wikidata', ...rating }]);
+    });
+  });
+
+  it('falls back on the facts Ludilist checked when Wikidata has none, and cites them', () => {
+    const merged = mergeRecords([ludilist, record({ source: 'wikidata', name: 'Ticket to Ride', yearPublished: 2004, minAge: null })]);
+    expect(merged.facts).toMatchObject({ name: 'Ticket to Ride', yearPublished: 2004, minAge: 8 });
+    expect(merged.provenance).toMatchObject({ name: 'wikidata', yearPublished: 'wikidata', minAge: 'ludilist' });
+  });
+
+  describe('publisher catalogues', () => {
+    const wikidata = record({
+      source: 'wikidata',
+      yearPublished: 2004,
+      minPlayers: 2,
+      maxPlayers: 5,
+      minPlaytime: 30,
+      maxPlaytime: 60,
+      minAge: 8,
+      designers: [{ name: 'Alan R. Moon' }],
+    });
+    const catalogue = record({
+      source: 'catalogue-exemple',
+      name: 'LES AVENTURIERS DU RAIL',
+      minPlayers: 2,
+      maxPlayers: 4,
+      minPlaytime: 45,
+      maxPlaytime: null,
+      minAge: 10,
+      designers: [{ name: 'A. R. Moon' }],
+      artists: [{ name: 'Julien Delval' }],
+    });
+
+    it('should take players, play time and age from the catalogue over Wikidata and Ludilist, as printed on the box', () => {
+      const merged = mergeRecords([wikidata, record({ source: 'ludilist', minPlayers: 1, maxPlayers: 6, minAge: 6 }), catalogue]);
+      expect(merged.facts).toMatchObject({ minPlayers: 2, maxPlayers: 4, minPlaytime: 45, maxPlaytime: null, minAge: 10 });
+      expect(merged.provenance).toMatchObject({ players: 'catalogue-exemple', playtime: 'catalogue-exemple', minAge: 'catalogue-exemple' });
+    });
+
+    it('should keep the name and the designers of Wikidata, and fill only the lists Wikidata lacks', () => {
+      const merged = mergeRecords([catalogue, wikidata]);
+      expect(merged.facts.name).toBe('Ticket to Ride');
+      expect(merged.lists.designers).toEqual([{ name: 'Alan R. Moon' }]);
+      expect(merged.lists.artists).toEqual([{ name: 'Julien Delval' }]);
+      expect(merged.provenance).toMatchObject({ name: 'wikidata', designers: 'wikidata', artists: 'catalogue-exemple' });
+    });
+
+    it('should rank a catalogue above the infoboxes for the other fields', () => {
+      const merged = mergeRecords([record({ source: 'wikipedia-de', artists: [{ name: 'Cyrille Daujean' }] }), catalogue]);
+      expect(merged.provenance.artists).toBe('catalogue-exemple');
+    });
+
+    it('should gather the barcodes of every catalogue, each once', () => {
+      const merged = mergeRecords([
+        { ...catalogue, eans: ['3000000000150', '3000000000190'] },
+        record({ source: 'catalogue-autre-exemple', eans: ['3000000000150', '3000000000200'] }),
+        wikidata,
+      ]);
+      expect(merged.eans).toEqual(['3000000000150', '3000000000190', '3000000000200']);
+    });
+
+    it('should choose between two catalogues the same way whatever their order', () => {
+      const other = record({ source: 'catalogue-autre-exemple', minPlayers: 2, maxPlayers: 5 });
+      expect(mergeRecords([catalogue, other]).provenance.players).toBe(mergeRecords([other, catalogue]).provenance.players);
+    });
+  });
+
+  it('prefers a fact Ludilist checked to an infobox, and an infobox to nothing', () => {
+    const merged = mergeRecords([
+      record({ source: 'wikipedia-en', yearPublished: 2004, minAge: 8 }),
+      record({ source: 'wikipedia-de', yearPublished: 2005, minAge: 10 }),
+      record({ source: 'ludilist', yearPublished: 2003 }),
+    ]);
+    expect(merged.facts).toMatchObject({ yearPublished: 2003, minAge: 10 });
+    expect(merged.provenance).toMatchObject({ yearPublished: 'ludilist', minAge: 'wikipedia-de' });
+  });
+
+  it("takes an expansion's base game from the first source that names one, and cites it", () => {
+    const merged = mergeRecords([record({ source: 'catalogue-exemple', expansionOf: 'Q2' }), record({ source: 'wikidata', expansionOf: 'Q1' })]);
+    expect(merged.facts.expansionOf).toBe('Q1');
+    expect(merged.provenance.baseGame).toBe('wikidata');
+  });
+
+  it('leaves a game without a base game when no source names one', () => {
+    const merged = mergeRecords([record({ source: 'wikidata' })]);
+    expect(merged.facts.expansionOf).toBeUndefined();
+    expect(merged.provenance.baseGame).toBeUndefined();
+  });
+
+  it('should gather the editions of every source, one per barcode, described by the highest-priority source', () => {
+    const merged = mergeRecords([
+      record({
+        source: 'catalogue-other',
+        editions: [
+          { ean: '2', title: 'Other box', languages: ['de'] },
+          { ean: '1', title: 'Other', languages: ['en'] },
+        ],
+      }),
+      record({ source: 'catalogue-exemple', editions: [{ ean: '1', title: 'Exemple box', languages: ['fr'], format: 'mini' }] }),
+    ]);
+
+    expect(merged.editions).toEqual([
+      { ean: '1', title: 'Exemple box', languages: ['fr'], format: 'mini', source: 'catalogue-exemple' },
+      { ean: '2', title: 'Other box', languages: ['de'], source: 'catalogue-other' },
+    ]);
+  });
+
+  it("should take the image from the publisher's catalogue before Wikidata's, but keep Wikidata's when the catalogue has none", () => {
+    const wikidata = record({ source: 'wikidata', externalId: 'Q1', imageUrl: 'https://upload.wikimedia.org/box.jpg' });
+    const credit = { from: 'publisher' as const, name: 'Éditions Exemple', pageUrl: null };
+    const withImage = record({ source: 'catalogue-exemple', externalId: 'Q1', imageUrl: 'https://images.example/front.webp', imageCredit: credit });
+    expect(mergeRecords([wikidata, withImage]).facts.imageUrl).toBe('https://images.example/front.webp');
+    expect(mergeRecords([wikidata, withImage]).provenance.image).toBe('catalogue-exemple');
+    expect(mergeRecords([wikidata, record({ source: 'catalogue-exemple', externalId: 'Q1' })]).facts.imageUrl).toBe('https://upload.wikimedia.org/box.jpg');
+  });
+});

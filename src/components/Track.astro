@@ -1,0 +1,120 @@
+---
+import { t, type Locale } from '../i18n';
+import type { Box } from '../lib/tracks';
+
+interface Props {
+  locale: Locale;
+  label: string;
+  /** The exact value, as text. The boxes only picture it. */
+  value: string | null;
+  boxes: Box[];
+  /** Wider boxes, for scales with three-digit steps. */
+  wide?: boolean;
+  source?: { name: string; url: string | null } | null;
+  /** The crayon this fact is coloured in: its boxes, the underline of its label and the ring around its value. */
+  crayon?: 'teal' | 'rust' | 'plum';
+}
+
+const { locale, label, value, boxes, wide = false, source, crayon } = Astro.props;
+---
+
+<div class:list={['row', crayon && 'coloured']} style={crayon ? `--crayon: var(--color-${crayon})` : undefined}>
+  <dt>{label}</dt>
+  <dd>
+    {value ? <b class="val">{value}</b> : <span class="tag val-none">{t(locale, 'game.noData')}</span>}
+    <ol class:list={['track', wide && 'wide']} aria-hidden="true">
+      {
+        boxes.map((box, i) => (
+          <li>
+            <i class:list={['bx', box.state !== 'blank' && box.state]} style={`--i:${i}`} />
+            {box.label}
+          </li>
+        ))
+      }
+    </ol>
+    {
+      source && (
+        <p class="tag from">
+          {source.url ? <a class="src" href={source.url} rel="noopener">{source.name}</a> : <span class="src">{source.name}</span>}
+        </p>
+      )
+    }
+  </dd>
+</div>
+
+<style>
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 0.75rem;
+    align-items: baseline;
+    padding: 0.875rem 0 0.75rem;
+    border-top: 1px solid var(--color-hair);
+  }
+  .row:first-child {
+    border-top-color: var(--color-ink);
+  }
+  .coloured dt {
+    text-decoration: underline 3px var(--crayon);
+    text-underline-offset: 0.3em;
+    text-decoration-skip-ink: none;
+  }
+  /* The value is circled by hand in the row's crayon. */
+  .coloured .val {
+    position: relative;
+  }
+  .coloured .val::before {
+    content: '';
+    position: absolute;
+    inset: -0.45rem -0.55rem;
+    background: var(--crayon);
+    mask: var(--ring) center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+  dd {
+    display: contents;
+  }
+  /* The value is filled in by hand on the printed row. */
+  .val {
+    font-family: var(--font-hand);
+    font-size: 1.375rem;
+    font-weight: 400;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-align: right;
+  }
+  .val-none {
+    color: var(--color-mid);
+    text-align: right;
+  }
+  .track,
+  .from {
+    grid-column: 1 / -1;
+  }
+  @media (min-width: 64rem) {
+    .row {
+      grid-template-columns: 10rem minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: 1.25rem;
+      padding-block: 0.875rem;
+    }
+    .coloured .val::before {
+      inset-inline: -0.8rem;
+    }
+    .track {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .val,
+    .val-none {
+      grid-column: 3;
+      grid-row: 1;
+    }
+    .val-none {
+      max-width: 7.5rem;
+    }
+    .from {
+      grid-column: 2 / -1;
+    }
+  }
+</style>

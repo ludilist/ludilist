@@ -1,0 +1,48 @@
+{
+  "name": "ludilist",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "version": "0.0.1",
+  "packageManager": "pnpm@11.21.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "wrangler types && astro check",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
+    "db:seed": "tsx --env-file-if-exists=.env scripts/seed-ludilist.ts",
+    "import:wikidata": "tsx --env-file-if-exists=.env scripts/wikidata-import.ts",
+    "import:wikipedia": "tsx --env-file-if-exists=.env scripts/wikipedia-import.ts",
+    "import:publishers": "tsx --env-file-if-exists=.env scripts/publishers-import.ts",
+    "merge": "tsx --env-file-if-exists=.env scripts/merge.ts",
+    "report:gaps": "tsx --env-file-if-exists=.env scripts/report-gaps.ts"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.4.6",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/shantell-sans": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.7",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.65.1",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "read-excel-file": "^9.3.20",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.0",
+    "wrangler": "^4.158.0"
+  }
+}

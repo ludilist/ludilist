@@ -1,0 +1,7 @@
+---
+import { paths, preferredLocale } from '../i18n';
+
+// Root: redirects to the visitor's language. Search engines follow the hreflang links.
+Astro.response.headers.set('Vary', 'Accept-Language');
+return Astro.redirect(paths.home(preferredLocale(Astro.request.headers.get('accept-language'))), 302);
+---

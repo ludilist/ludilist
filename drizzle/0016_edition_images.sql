@@ -1,0 +1,1 @@
+ALTER TABLE "game_editions" ADD COLUMN "images" jsonb DEFAULT '[]'::jsonb NOT NULL;

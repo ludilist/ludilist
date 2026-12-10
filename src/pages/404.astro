@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import { isLocale, locales, paths, preferredLocale, t } from '../i18n';
+import { dataUpdatedAt } from '../lib/games';
+
+// Pages rewrite unknown addresses to /404: the language comes from the address the reader asked for.
+const first = Astro.originPathname.split('/')[1];
+const locale = isLocale(first) ? first : preferredLocale(Astro.request.headers.get('accept-language'));
+const alternates = Object.fromEntries(locales.map((l) => [l, paths.home(l)]));
+const updatedAt = await dataUpdatedAt(await Astro.locals.db());
+---
+
+<Base locale={locale} title={`${t(locale, 'notFound.title')} | Ludilist`} description={t(locale, 'notFound.text')} alternates={alternates} updatedAt={updatedAt} noindex>
+  <section class="px-4 pb-10 pt-7 lg:px-8 lg:pb-14 lg:pt-10">
+    <h1 class="display text-[clamp(2.5rem,11vw,4.25rem)]">{t(locale, 'notFound.title')}</h1>
+    <ol class="mt-6 flex gap-1.5" aria-hidden="true">
+      {['4', '0', '4'].map((digit) => <li class="bx none display grid size-20 place-items-center text-5xl lg:size-24"><span class="bg-sheet px-2 pt-1">{digit}</span></li>)}
+    </ol>
+    <p class="mt-6 max-w-[60ch]">{t(locale, 'notFound.text')}</p>
+    <a href={paths.home(locale)} class="control tag mt-6">{t(locale, 'notFound.back')}</a>
+  </section>
+</Base>

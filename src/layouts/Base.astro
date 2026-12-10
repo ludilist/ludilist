@@ -1,0 +1,125 @@
+---
+import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+// Only the Latin subsets: the hand writes Ludilist's French and English summaries, the mono the interface's labels and figures.
+import '@fontsource/shantell-sans/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+import '@fontsource/jetbrains-mono/latin-700.css';
+import '../styles/global.css';
+import sansFont from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url';
+import handFont from '@fontsource/shantell-sans/files/shantell-sans-latin-400-normal.woff2?url';
+import Seo from '../components/Seo.astro';
+import { formatDate, locales, paths, t, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+  alternates: Partial<Record<Locale, string>>;
+  image?: string | null;
+  type?: 'website' | 'article';
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown>[];
+  /** Ancestors of the page, shown in the state bar under the header. */
+  crumbs?: { label: string; href: string }[];
+  /** Short note at the end of the state bar, such as the date of the record. */
+  stamp?: string;
+  /** When the sources were last read (`dataUpdatedAt`), shown in the footer; queried by the page, as SQL runs before the HTML is sent. */
+  updatedAt: Date | null;
+  /** Preload the hand font, for a game page: its record, credits and summary are filled in by hand. */
+  preloadHand?: boolean;
+  /** The image at the top of the page, its largest paint on phones: preloaded ahead of the fonts. Same address, sizes and CORS mode as its `<img>`, so the preload is reused. */
+  leadImage?: { src: string; srcset?: string; sizes?: string } | null;
+}
+
+const props = Astro.props;
+const { locale, alternates, crumbs = [], stamp, updatedAt, preloadHand = false, leadImage } = props;
+const languageNames: Record<Locale, string> = { fr: 'Français', en: 'English' };
+const navLink = 'inline-flex min-h-11 items-center px-2 no-underline';
+const updatedOn = updatedAt && formatDate(locale, updatedAt);
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {
+      leadImage && (
+        <link rel="preload" as="image" href={leadImage.src} imagesrcset={leadImage.srcset} imagesizes={leadImage.sizes} fetchpriority="high" crossorigin="anonymous" />
+      )
+    }
+    <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
+    {preloadHand && <link rel="preload" href={handFont} as="font" type="font/woff2" crossorigin />}
+    <meta name="theme-color" content="#e4e3df" />
+    <Seo {...props} />
+  </head>
+  <body class="bg-bench font-sans text-[1.0625rem] leading-[1.55] text-ink antialiased lg:text-lg">
+    <a href="#contenu" class="control tag sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10">{t(locale, 'nav.skipToContent')}</a>
+    <div class="mx-auto flex min-h-screen max-w-[77.5rem] flex-col border-x border-ink">
+      <header class="flex items-center justify-between gap-3 border-b border-ink px-4 py-2 lg:px-8 lg:py-3">
+        <a href={paths.home(locale)} class="display text-[2rem] no-underline lg:text-[2.5rem]">Ludilist</a>
+        <nav class="tag flex items-center" aria-label={t(locale, 'nav.main')}>
+          <a href={paths.games(locale)} class={navLink}>{t(locale, 'nav.games')}</a>
+          <a href={paths.sources(locale)} class={navLink}>{t(locale, 'nav.sources')}</a>
+          <ul class="ml-1 flex items-center" aria-label={t(locale, 'nav.language')}>
+            {
+              locales.map((l) =>
+                l === locale ? (
+                  <li aria-current="true">
+                    <span class="bg-ink px-2 py-1 text-sheet">{l}</span>
+                  </li>
+                ) : (
+                  <li>
+                    <a href={alternates[l] ?? paths.home(l)} hreflang={l} lang={l} class={navLink} title={languageNames[l]}>{l}</a>
+                  </li>
+                ),
+              )
+            }
+          </ul>
+        </nav>
+      </header>
+      {
+        crumbs.length > 0 && (
+          <div class="tag flex flex-wrap items-center justify-between gap-x-6 border-b border-ink px-4 lg:px-8">
+          <nav class="flex items-center gap-2.5" aria-label={t(locale, 'breadcrumb.label')}>
+            <i class="bx full solid size-[0.6875rem]" aria-hidden="true" />
+            <ol class="flex flex-wrap items-center">
+              {crumbs.map((c, i) => (
+                <li class="flex items-center">
+                  {i > 0 && <span aria-hidden="true">/</span>}
+                  <a href={c.href} class:list={[navLink, i === 0 && '-ml-2']}>{c.label}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          {stamp && <p class="pb-2.5 text-mid sm:pb-0">{stamp}</p>}
+          </div>
+        )
+      }
+      <main id="contenu" class="flex-1">
+        <slot />
+      </main>
+      <footer class="border-t border-ink px-4 pb-7 pt-5 text-sm text-mid lg:px-8 lg:pb-9">
+        <p>
+          {t(locale, 'footer.dataFrom')}{' '}
+          <a href="https://www.wikidata.org" class="font-bold text-ink" rel="noopener">Wikidata</a>
+          {' · '}
+          <a href="https://www.wikipedia.org" class="font-bold text-ink" rel="noopener">Wikipedia</a>
+          {' · '}
+          <a href={paths.sources(locale)}>{t(locale, 'nav.sources')}</a>
+          {' · '}
+          <a href={paths.legal(locale)}>{t(locale, 'nav.legal')}</a>
+        </p>
+        <p class="mt-1.5">
+          {t(locale, 'footer.license')}{' '}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/" class="whitespace-nowrap" rel="license noopener">CC BY-SA 4.0</a>
+        </p>
+        {updatedOn && <p class="mt-1.5">{t(locale, 'footer.updated', { date: updatedOn })}</p>}
+        <p class="mt-1.5">
+          {t(locale, 'footer.mistake')} <a href="mailto:contact@ludilist.com">contact@ludilist.com</a>.
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>

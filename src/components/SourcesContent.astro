@@ -1,0 +1,39 @@
+---
+import { t, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<div class="border-b border-ink px-4 py-5 lg:px-8 lg:py-6">
+  <p class="max-w-[66ch]">{t(locale, 'sources.intro')}</p>
+</div>
+<dl class="entries">
+  <div>
+    <dt class="tag">{t(locale, 'sources.wikidata.heading')}</dt>
+    <dd>
+      {t(locale, 'sources.wikidata.beforeLink')} <a class="src" href="https://www.wikidata.org">Wikidata</a>{t(locale, 'sources.wikidata.afterLink')}
+    </dd>
+  </div>
+  <div>
+    <dt class="tag">{t(locale, 'sources.wikipedia.heading')}</dt>
+    <dd>{t(locale, 'sources.wikipedia.text')}</dd>
+  </div>
+  <div>
+    <dt class="tag">{t(locale, 'sources.commons.heading')}</dt>
+    <dd>
+      {t(locale, 'sources.commons.beforeLink')} <a class="src" href="https://commons.wikimedia.org">Wikimedia Commons</a>{t(locale, 'sources.commons.afterLink')}
+    </dd>
+  </div>
+  <div>
+    <dt class="tag">{t(locale, 'sources.ludilist.heading')}</dt>
+    <dd>{t(locale, 'sources.ludilist.text')}</dd>
+  </div>
+  <div>
+    <dt class="tag">{t(locale, 'sources.external.heading')}</dt>
+    <dd>{t(locale, 'sources.external.text')}</dd>
+  </div>
+</dl>

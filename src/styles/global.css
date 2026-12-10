@@ -1,0 +1,332 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --font-hand: 'Shantell Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --color-bench: #e4e3df;
+  --color-sheet: #f3f2ee;
+  --color-ink: #0d0d0d;
+  --color-mid: #55544f;
+  --color-hair: #a9a8a2;
+  --color-magenta: #b30e6e;
+  --color-pink: #f2c4df;
+  --ease-ink: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Static so the crayons are always emitted: Track picks them by name, in an inline style Tailwind does not scan. */
+@theme static {
+  --color-teal: #2b7f8a;
+  --color-rust: #c4561f;
+  --color-plum: #7b4fa0;
+  --color-ochre: #a87513;
+}
+
+@layer base {
+  html {
+    scrollbar-color: var(--color-ink) var(--color-bench);
+    /* Crayon marks, used as masks so any crayon colour can fill them: paper grain, a scribble that fills a box, a hand-drawn ring. */
+    --crayon: var(--color-ink);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.2 0 0 0 -0.95'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)'/%3E%3C/svg%3E");
+    --scribble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' preserveAspectRatio='none'%3E%3Cpath d='M1 7 L8 1 L1 14 L15 1 L1 21 L22 1 L1 29 L29 2 L6 29 L29 9 L13 29 L29 16 L20 29 L29 23' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/%3E%3C/svg%3E");
+    --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 44' preserveAspectRatio='none'%3E%3Cpath d='M14 9 C40 1 96 2 112 14 C121 24 104 39 62 41 C22 43 3 34 5 22 C7 13 22 7 44 5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-sheet);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-magenta);
+    outline-offset: 2px;
+  }
+  a {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  a:hover,
+  a:focus-visible {
+    background: var(--color-ink);
+    color: var(--color-sheet);
+    text-decoration-color: transparent;
+  }
+}
+
+@layer components {
+  /* Labels and figures of the sheet. */
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .display {
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .src {
+    color: var(--color-magenta);
+    font-weight: 700;
+  }
+  a.src:hover,
+  a.src:focus-visible {
+    background: var(--color-magenta);
+  }
+
+  /* Ludilist's own text, handwritten in a translucent panel, like a note field on a roll-and-write sheet. */
+  .note {
+    padding: 1.1rem 1.25rem 1rem;
+    border: 1.25px solid rgb(13 13 13 / 0.55);
+    background: rgb(243 242 238 / 0.62);
+    font-family: var(--font-hand);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+  .note p + p {
+    margin-top: 0.75rem;
+  }
+  /* What was filled in for this game, written by hand on the printed form: the record's values, the credits' names, the original title and year. */
+  .hand {
+    font-family: var(--font-hand);
+    font-size: 1.125em;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-ink);
+  }
+
+  /* The box states of the sheet: full, hatched (partly reached), blank, dotted (no data), magenta key. */
+  .bx {
+    position: relative;
+    display: block;
+    flex: none;
+    width: 1.625rem;
+    height: 1.625rem;
+    border: 1.25px solid var(--color-ink);
+    background: var(--color-sheet);
+  }
+  .bx.full::after,
+  .bx.part::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  /* A full box is coloured in with a quick crayon scribble, its grain letting the paper show through; a part box is hatched in the same crayon. */
+  .bx.full::after {
+    inset: -1px;
+    background: var(--crayon);
+    mask: var(--scribble) center / 100% 100% no-repeat, var(--grain) 0 0 / 64px 64px;
+    mask-composite: intersect;
+  }
+  .bx.full {
+    border-color: var(--crayon);
+  }
+  .track li:nth-child(even) .bx.full::after {
+    transform: scaleX(-1) rotate(4deg);
+  }
+  .track li:nth-child(3n) .bx.full::after {
+    transform: rotate(-6deg) scale(1.04);
+  }
+  .bx.part::after {
+    background: repeating-linear-gradient(135deg, var(--crayon) 0 1.6px, transparent 1.6px 5px);
+    mask: var(--grain) 0 0 / 64px 64px;
+  }
+  /* Markers and mini boxes are too small for a scribble: they stay solid ink. */
+  .bx.full.solid,
+  .track.mini .bx.full {
+    border-color: var(--color-ink);
+  }
+  .bx.full.solid::after,
+  .track.mini .bx.full::after {
+    inset: 0;
+    background: var(--color-ink);
+    mask: none;
+    transform: none;
+  }
+  .bx.none {
+    border-style: dotted;
+    background: radial-gradient(circle, var(--color-ink) 0.9px, transparent 1.1px) 0 0 / 6px 6px var(--color-sheet);
+  }
+  .bx.key {
+    border-color: var(--color-magenta);
+    background: repeating-linear-gradient(135deg, var(--color-magenta) 0 1.25px, var(--color-pink) 1.25px 5px);
+  }
+  .hatch-key {
+    background-image: repeating-linear-gradient(135deg, rgb(179 14 110 / 0.18) 0 1.25px, transparent 1.25px 6px);
+  }
+  .hatch-ink {
+    background-image: repeating-linear-gradient(135deg, rgb(13 13 13 / 0.22) 0 1px, transparent 1px 6px);
+  }
+  .dotted {
+    background: radial-gradient(circle, var(--color-hair) 1px, transparent 1.2px) 0 0 / 8px 8px var(--color-sheet);
+  }
+
+  /* A track of boxes with its scale underneath. */
+  .track {
+    display: flex;
+    gap: 0.25rem;
+  }
+  .track li {
+    display: grid;
+    justify-items: center;
+    row-gap: 0.25rem;
+    min-width: 1.625rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--color-mid);
+  }
+  /* Three-digit steps: the labels overhang their square box, so the boxes sit further apart. */
+  .track.wide {
+    gap: 0.75rem;
+  }
+  .track.wide li {
+    width: 1.625rem;
+    white-space: nowrap;
+  }
+  .track.mini {
+    gap: 0.1875rem;
+  }
+  .track.mini li {
+    min-width: 0;
+  }
+  .track.mini .bx {
+    width: 0.6875rem;
+    height: 0.6875rem;
+    border-width: 1px;
+  }
+
+  /* On an inked entry the boxes swap ink and sheet, so full and blank stay apart. */
+  a:hover .track.mini .bx,
+  a:focus-visible .track.mini .bx {
+    border-color: var(--color-sheet);
+    background: var(--color-ink);
+  }
+  a:hover .track.mini .bx.full::after,
+  a:focus-visible .track.mini .bx.full::after {
+    background: var(--color-sheet);
+  }
+
+  /* Controls ink in solid on hover and focus, like a ticked box. */
+  .control {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.875rem;
+    border: 1.25px solid var(--color-ink);
+    background: var(--color-sheet);
+    text-decoration-line: none;
+  }
+  .control:hover,
+  .control:focus-visible,
+  .control[aria-current] {
+    background: var(--color-ink);
+    color: var(--color-sheet);
+  }
+
+  /* Text fields: a ruled box on the bench colour, so they read on the sheet too. */
+  .field {
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border: 1.25px solid var(--color-ink);
+    border-radius: 0;
+    background: var(--color-bench);
+    color: inherit;
+    font: inherit;
+  }
+  .field::placeholder {
+    color: var(--color-mid);
+    opacity: 1;
+  }
+
+  /* Ruled label-and-value rows. */
+  .rows > * {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+    align-items: baseline;
+    padding: 0.625rem 0;
+    border-top: 1px solid var(--color-hair);
+  }
+  .rows > :first-child {
+    border-top-color: var(--color-ink);
+  }
+
+  /* Titled entries of the text pages: label on the left, text on the right. */
+  .entries > * {
+    display: grid;
+    gap: 0.5rem 2rem;
+    padding: 1.25rem 1rem 1.5rem;
+    border-bottom: 1px solid var(--color-ink);
+  }
+  .entries > :last-child {
+    border-bottom: 0;
+  }
+  .entries dt {
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .entries dd {
+    max-width: 66ch;
+  }
+
+  @media (min-width: 64rem) {
+    .entries > * {
+      grid-template-columns: 15rem minmax(0, 1fr);
+      padding: 1.625rem 2rem 1.875rem;
+    }
+    .bx {
+      width: 1.875rem;
+      height: 1.875rem;
+    }
+    .track {
+      gap: 0.3125rem;
+    }
+    .track li {
+      min-width: 1.875rem;
+    }
+    .track.wide {
+      gap: 0.875rem;
+    }
+    .track.wide li {
+      width: 1.875rem;
+    }
+    .track.mini {
+      gap: 0.1875rem;
+    }
+    .track.mini li {
+      min-width: 0;
+    }
+    .track.mini .bx {
+      width: 0.6875rem;
+      height: 0.6875rem;
+    }
+  }
+
+  /* The filled boxes ink in once, left to right, over an outline that is already there. */
+  @media (prefers-reduced-motion: no-preference) {
+    .track .bx.full::after,
+    .track .bx.part::after {
+      animation: ink-in 0.42s var(--ease-ink) both;
+      animation-delay: calc(var(--i, 0) * 45ms + 120ms);
+    }
+  }
+}
+
+@keyframes ink-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "pageprops": {
+    "batchcomplete": true,
+    "query": {
+      "redirects": [
+        {
+          "from": "Settlers of Catan",
+          "to": "Catan"
+        }
+      ],
+      "pages": [
+        {
+          "ns": 0,
+          "title": "Monopoly (game)"
+        },
+        {
+          "ns": 0,
+          "title": "Catan",
+          "pageprops": {
+            "page_image": "Catan-2015-boxart.jpg"
+          }
+        },
+        {
+          "ns": 0,
+          "title": "Codenames (board game)"
+        }
+      ]
+    }
+  },
+  "page": {
+    "batchcomplete": true,
+    "query": {
+      "pages": [
+        {
+          "pageid": 57247367,
+          "ns": 6,
+          "title": "File:Catan-2015-boxart.jpg",
+          "imagerepository": "local",
+          "imageinfo": [
+            {
+              "thumburl": "https://upload.wikimedia.org/wikipedia/en/a/a3/Catan-2015-boxart.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+              "descriptionurl": "https://en.wikipedia.org/wiki/File:Catan-2015-boxart.jpg"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "thumbnail": {
+    "batchcomplete": true,
+    "query": {
+      "pages": [
+        {
+          "pageid": 57247367,
+          "ns": 6,
+          "title": "File:Catan-2015-boxart.jpg",
+          "imagerepository": "local",
+          "imageinfo": [
+            {
+              "thumburl": "https://thumb.wikimedia.org/wikipedia/en/thumb/a/a3/Catan-2015-boxart.jpg/120px-Catan-2015-boxart.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "descriptionurl": "https://en.wikipedia.org/wiki/File:Catan-2015-boxart.jpg"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

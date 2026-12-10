@@ -1,0 +1,319 @@
+---
+import ContentSheet from './ContentSheet.astro';
+import EditionList from './EditionList.astro';
+import GameCard from './GameCard.astro';
+import GameImages from './GameImages.astro';
+import Legend from './Legend.astro';
+import Track from './Track.astro';
+import Base from '../layouts/Base.astro';
+import { formatDate, locales, paths, t, type Locale, type MessageKey } from '../i18n';
+import { formatAge, formatDuration, formatPlayers, summaryParagraphs } from '../lib/format';
+import { isIndexable, type Game } from '../lib/games';
+import { gallery, imageCaption, STICKER_SIZES } from '../lib/gallery';
+import { gameMetaDescription, imageJsonLd } from '../lib/seo';
+import { isCatalogue } from '../lib/sources';
+import { ageTrack, playersTrack, playtimeTrack } from '../lib/tracks';
+
+interface Props {
+  locale: Locale;
+  game: Game;
+  updatedAt: Date | null;
+}
+
+const { locale, game, updatedAt } = Astro.props;
+
+const players = formatPlayers(locale, game.minPlayers, game.maxPlayers);
+const duration = formatDuration(locale, game.minPlaytime, game.maxPlaytime);
+const age = formatAge(locale, game.minAge);
+
+const sourceOf = (field: string) => game.sources.find((s) => s.fields.includes(field)) ?? null;
+// The publisher's own visuals when it gave some, else the one image a public source has.
+const publisherImages = gallery(game.editions);
+const images: { src: string; srcset?: string; width: number; height: number; caption: string | null }[] =
+  publisherImages.length > 0
+    ? publisherImages.map((img) => ({
+        src: img.url,
+        srcset: `${img.mediumUrl} 640w, ${img.url} ${img.width}w`,
+        width: img.width,
+        height: img.height,
+        caption: imageCaption(img, locale),
+      }))
+    : game.imageUrl
+      ? [{ src: game.imageUrl, width: 640, height: 480, caption: null }]
+      : [];
+
+const origin = [
+  ...(game.title !== game.name ? [{ label: `${t(locale, 'game.originalTitle')} : `, value: game.name, lang: 'und' }] : []),
+  ...(game.yearPublished ? [{ label: '', value: String(game.yearPublished), lang: undefined }] : []),
+];
+
+// Designers and publishers link to their page; artists stay plain names. The people and publishers are written in by hand; categories and awards stay printed.
+const credits = [
+  { label: t(locale, 'game.designers'), values: game.designers.map((d) => ({ name: d.name, href: paths.designer(locale, d.slug) })), hand: true },
+  { label: t(locale, 'game.artists'), values: game.artists.map((name) => ({ name, href: null })), hand: true },
+  { label: t(locale, 'game.publishers'), values: game.publishers.map((p) => ({ name: p.name, href: paths.publisher(locale, p.slug) })), hand: true },
+  { label: t(locale, 'game.categories'), values: game.categories.map((name) => ({ name, href: null })), hand: false },
+  { label: t(locale, 'game.awards'), values: game.awards.map((name) => ({ name, href: null })), hand: false },
+].filter((c) => c.values.length > 0);
+const hasCredits = credits.length > 0 || game.mechanics.length > 0;
+
+const fieldLabels: Record<string, MessageKey> = {
+  name: 'game.field.name',
+  yearPublished: 'game.year',
+  players: 'game.players',
+  playtime: 'game.duration',
+  minAge: 'game.age',
+  image: 'game.field.image',
+  designers: 'game.designers',
+  artists: 'game.artists',
+  publishers: 'game.publishers',
+  mechanics: 'game.mechanics',
+  categories: 'game.categories',
+  awards: 'game.awards',
+  [`title.${locale}`]: 'game.field.title',
+  baseGame: 'game.field.baseGame',
+};
+/** What each source supplied on this page, in the order of the page. */
+const cited = game.sources.map((source) => ({
+  ...source,
+  fields: Object.keys(fieldLabels)
+    .filter((field) => source.fields.includes(field))
+    .map((field) => t(locale, fieldLabels[field]!)),
+}));
+const sourceNote = (source: (typeof game.sources)[number]) =>
+  isCatalogue(source.source)
+    ? t(locale, 'game.sourceNote.catalogue', { date: formatDate(locale, new Date(source.receivedAt!)) })
+    : t(locale, `game.sourceNote.${source.source}`);
+// The game's page in each public source it was taken from.
+const sameAs = game.sources.flatMap((s) => (s.url ? [s.url] : []));
+const recordedOn = formatDate(locale, game.updatedAt);
+
+const alternates = Object.fromEntries(locales.map((l) => [l, paths.game(l, game.slugs[l])]));
+const pageUrl = new URL(paths.game(locale, game.slugs[locale]), Astro.site).href;
+const baseGame = game.baseGame && { title: game.baseGame.title, href: paths.game(locale, game.baseGame.slug) };
+const absolute = (href: string) => new URL(href, Astro.site).href;
+const summary = game.summary ? summaryParagraphs(game.summary) : [];
+// The first paragraph presents the game on its own: the whole summary would be cut in search results.
+const description = summary[0] ?? gameMetaDescription(locale, { title: game.title, year: game.yearPublished, players, duration, age });
+
+// No aggregateRating: Google forbids reusing another site's ratings there.
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Game',
+    name: game.title,
+    ...(game.title !== game.name && { alternateName: game.name }),
+    url: pageUrl,
+    inLanguage: locale,
+    ...(summary[0] && { description: summary[0] }),
+    ...(game.imageUrl && { image: imageJsonLd(game.imageUrl, game.imageCredit) }),
+    ...(game.yearPublished && { datePublished: String(game.yearPublished) }),
+    ...(game.minPlayers && {
+      numberOfPlayers: { '@type': 'QuantitativeValue', minValue: game.minPlayers, maxValue: game.maxPlayers ?? game.minPlayers },
+    }),
+    ...(game.minAge && { typicalAgeRange: `${game.minAge}-` }),
+    ...(game.designers.length && {
+      author: game.designers.map((d) => ({ '@type': 'Person', name: d.name, url: new URL(paths.designer(locale, d.slug), Astro.site).href })),
+    }),
+    ...(game.publishers.length && {
+      publisher: game.publishers.map((p) => ({ '@type': 'Organization', name: p.name, url: new URL(paths.publisher(locale, p.slug), Astro.site).href })),
+    }),
+    ...(game.awards.length && { award: game.awards }),
+    ...(baseGame && { isPartOf: { '@type': 'Game', name: baseGame.title, url: absolute(baseGame.href) } }),
+    ...(game.expansions.length && {
+      hasPart: game.expansions.map((e) => ({ '@type': 'Game', name: e.title, url: absolute(paths.game(locale, e.slug)) })),
+    }),
+    ...(sameAs.length && { sameAs }),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: t(locale, 'breadcrumb.home'), item: new URL(paths.home(locale), Astro.site).href },
+      { '@type': 'ListItem', position: 2, name: t(locale, 'nav.games'), item: new URL(paths.games(locale), Astro.site).href },
+      ...(baseGame ? [{ '@type': 'ListItem', position: 3, name: baseGame.title, item: absolute(baseGame.href) }] : []),
+      { '@type': 'ListItem', position: baseGame ? 4 : 3, name: game.title, item: pageUrl },
+    ],
+  },
+];
+---
+
+<Base
+  locale={locale}
+  updatedAt={updatedAt}
+  title={`${game.title}${game.yearPublished ? ` (${game.yearPublished})` : ''} | Ludilist`}
+  description={description}
+  alternates={alternates}
+  image={game.imageUrl}
+  type="article"
+  jsonLd={jsonLd}
+  noindex={!isIndexable(game)}
+  crumbs={[
+    { label: t(locale, 'breadcrumb.home'), href: paths.home(locale) },
+    { label: t(locale, 'nav.games'), href: paths.games(locale) },
+    ...(baseGame ? [{ label: baseGame.title, href: baseGame.href }] : []),
+  ]}
+  stamp={t(locale, 'game.recordedOn', { date: recordedOn })}
+  preloadHand
+  leadImage={images[0] && { src: images[0].src, srcset: images[0].srcset, sizes: images[0].srcset ? STICKER_SIZES : undefined }}
+>
+  <!-- Read in this order on phones: title, images, record, summary, credits, links. On wide screens the title and the record sit beside the images, then the summary beside the credits and the links. -->
+  <article class="flex flex-col lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:grid-rows-[auto_1fr_auto_auto]">
+    <header class="border-b border-ink px-4 pb-6 pt-6 lg:col-start-1 lg:row-start-1 lg:px-8 lg:pb-9 lg:pt-9">
+      <h1 class="display text-[clamp(2.5rem,11vw,3.75rem)] lg:text-[4.25rem]">{game.title}</h1>
+      {
+        baseGame && (
+          <p class="mt-3">
+            <span class="tag text-mid">{t(locale, 'game.expansionOf')}</span> <a href={baseGame.href}>{baseGame.title}</a>
+          </p>
+        )
+      }
+      {
+        origin.length > 0 && (
+          <p class="mt-3 text-mid">
+            {origin.map((part, i) => (
+              <>
+                {i > 0 && ' · '}
+                {part.label}
+                <span class="hand" lang={part.lang}>{part.value}</span>
+              </>
+            ))}
+          </p>
+        )
+      }
+    </header>
+
+    <section class="border-b border-ink px-4 pb-6 pt-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-l lg:px-8 lg:pb-7 lg:pt-6" aria-labelledby="images-heading">
+      <h2 id="images-heading" class="tag mb-3.5 text-sm font-bold">{t(locale, 'game.images')}</h2>
+      <GameImages locale={locale} title={game.title} images={images} source={sourceOf('image')} credit={game.imageCredit} />
+    </section>
+
+    <section class="border-b border-ink px-4 pb-6 pt-5 lg:col-start-1 lg:row-start-2 lg:px-8 lg:pb-7 lg:pt-6" aria-labelledby="record-heading">
+      <h2 id="record-heading" class="tag mb-3.5 text-sm font-bold">{t(locale, 'game.record')}</h2>
+      <dl>
+        <Track locale={locale} label={t(locale, 'game.players')} value={players} boxes={playersTrack(game.minPlayers, game.maxPlayers)} source={sourceOf('players')} crayon="teal" />
+        <Track locale={locale} label={t(locale, 'game.duration')} value={duration} boxes={playtimeTrack(game.minPlaytime, game.maxPlaytime)} wide source={sourceOf('playtime')} crayon="rust" />
+        <Track locale={locale} label={t(locale, 'game.age')} value={age} boxes={ageTrack(game.minAge)} source={sourceOf('minAge')} crayon="plum" />
+      </dl>
+      <Legend locale={locale} compact />
+    </section>
+
+    <section class="border-b border-ink px-4 pb-6 pt-5 lg:col-start-1 lg:row-span-2 lg:row-start-3 lg:border-b-0 lg:px-8 lg:pb-7 lg:pt-6" aria-label={t(locale, 'game.summary')}>
+      <div class="note max-w-[60ch]">
+        {
+          game.summary ? (
+            <>
+              {summary.map((paragraph) => <p>{paragraph}</p>)}
+              <p class="tag src mt-3.5 text-right">{t(locale, 'game.summaryFrom')}</p>
+            </>
+          ) : (
+            <p class="text-mid">{t(locale, 'game.noSummary')}</p>
+          )
+        }
+      </div>
+    </section>
+
+    {
+      hasCredits && (
+        <section class="border-b border-ink px-4 pb-6 pt-5 lg:col-start-2 lg:row-start-3 lg:border-l lg:px-8 lg:pb-7 lg:pt-6" aria-labelledby="credits-heading">
+          <h2 id="credits-heading" class="tag mb-3.5 text-sm font-bold">{t(locale, 'game.credits')}</h2>
+          <dl class="rows">
+            {credits.map((c) => (
+              <div>
+                <dt class="tag text-mid">{c.label}</dt>
+                <dd class:list={[c.hand && 'hand']}>
+                  {c.values.map((v, i) => (
+                    <>
+                      {i > 0 && ', '}
+                      {v.href ? <a href={v.href}>{v.name}</a> : v.name}
+                    </>
+                  ))}
+                </dd>
+              </div>
+            ))}
+            {game.mechanics.length > 0 && (
+              <div>
+                <dt class="tag text-mid">{t(locale, 'game.mechanics')}</dt>
+                <dd>
+                  <ul class="grid gap-2">
+                    {game.mechanics.map((mechanic) => (
+                      <li class="grid grid-cols-[auto_1fr] items-center gap-x-2.5">
+                        <i class="bx full solid size-[1.125rem]" aria-hidden="true" />
+                        {mechanic}
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </section>
+      )
+    }
+
+    <div class:list={['lg:col-start-2 lg:border-l lg:border-ink', hasCredits ? 'lg:row-start-4' : 'lg:row-span-2 lg:row-start-3']}>
+      <ContentSheet locale={locale} content={game.content} />
+    </div>
+  </article>
+
+  {
+    game.expansions.length > 0 && (
+      <section class="border-t border-ink" aria-labelledby="expansions-heading">
+        <h2 id="expansions-heading" class="tag border-b border-ink px-4 py-3.5 font-bold lg:px-8 lg:py-4">
+          <b class="mr-1.5 font-mono">{game.expansions.length}</b>
+          {t(locale, game.expansions.length === 1 ? 'card.expansion' : 'game.expansions')}
+        </h2>
+        <ul class="grid gap-px sm:grid-cols-2">
+          {game.expansions.map((expansion) => (
+            <GameCard locale={locale} game={expansion} heading="h3" />
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    game.editions.length > 0 && (
+      <section class="border-t border-ink px-4 pb-6 pt-5 lg:px-8 lg:pb-7 lg:pt-6" aria-labelledby="editions-heading">
+        <h2 id="editions-heading" class="tag mb-3.5 text-sm font-bold">{t(locale, 'game.editions')}</h2>
+        <EditionList locale={locale} editions={game.editions} />
+      </section>
+    )
+  }
+
+  <section class="border-t border-ink px-4 pb-6 pt-5 lg:px-8 lg:pb-7 lg:pt-6" aria-labelledby="sources-heading">
+    <h2 id="sources-heading" class="tag text-sm font-bold">{t(locale, 'game.sources')}</h2>
+    <ul class="mt-1 max-w-[66ch] text-[0.9375rem]">
+      {
+        cited.map((source) => (
+          <li class="mt-2.5">
+            {source.url ? <a class="src" href={source.url} rel="noopener">{source.name}</a> : <span class="src">{source.name}</span>}
+            {' : '}
+            {new Intl.ListFormat(locale, { type: 'conjunction' }).format(source.fields).toLocaleLowerCase(locale)}. {sourceNote(source)}
+          </li>
+        ))
+      }
+      {
+        game.summary && !cited.some((s) => s.source === 'ludilist') && (
+          <li class="mt-2.5">
+            <span class="src">Ludilist</span>
+            {' : '}
+            {t(locale, 'game.field.summary').toLocaleLowerCase(locale)}. {t(locale, 'game.sourceNote.ludilist')}
+          </li>
+        )
+      }
+    </ul>
+    {
+      cited.flatMap((source) =>
+        source.gameUrl ? [<p class="mt-2.5 text-[0.9375rem]"><a href={source.gameUrl} rel="noopener">{t(locale, 'game.publisherPage', { publisher: source.name })}</a></p>] : [],
+      )
+    }
+    {
+      game.eans.length > 0 && (
+        <p class="mt-2.5 text-[0.9375rem]">
+          <abbr class="tag text-mid" title={t(locale, 'game.eanTitle')}>EAN</abbr> {game.eans.join(', ')}
+        </p>
+      )
+    }
+  </section>
+</Base>

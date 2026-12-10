@@ -1,0 +1,21 @@
+---
+import { t, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const sections = ['publisher', 'hosting', 'privacy', 'trademarks', 'images', 'licenses'] as const;
+---
+
+<dl class="entries">
+  {
+    sections.map((s) => (
+      <div>
+        <dt class="tag">{t(locale, `legal.${s}.heading`)}</dt>
+        <dd>{t(locale, `legal.${s}.text`)}</dd>
+      </div>
+    ))
+  }
+</dl>

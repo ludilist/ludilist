@@ -1,0 +1,116 @@
+[
+  {
+    "bggId": 173346,
+    "name": "7 Wonders Duel",
+    "year": 2015,
+    "players": [2, 2],
+    "playtime": [30, 30],
+    "age": 10,
+    "designers": ["Antoine Bauza", "Bruno Cathala"],
+    "publishers": ["Repos Production"],
+    "checkedAgainst": [
+      "https://fr.wikipedia.org/wiki/7_Wonders_Duel",
+      "https://www.rprod.com/en/games/7-wonders-duel",
+      "https://en.wikipedia.org/wiki/7_Wonders_Duel"
+    ],
+    "summary": {
+      "fr": "7 Wonders Duel : résumé de test pour les parcours du site, pas un vrai résumé Ludilist.\n\nDeuxième paragraphe de test.\n\nTroisième paragraphe de test.",
+      "en": "7 Wonders Duel: test summary for the site journeys, not a real Ludilist summary.\n\nSecond test paragraph.\n\nThird test paragraph."
+    }
+  },
+  {
+    "bggId": 68448,
+    "name": "7 Wonders",
+    "year": 2010,
+    "players": [3, 7],
+    "playtime": [30, 30],
+    "age": 10,
+    "designers": ["Antoine Bauza"],
+    "publishers": ["Repos Production"],
+    "checkedAgainst": ["https://en.wikipedia.org/wiki/7_Wonders_(board_game)", "https://www.rprod.com/en/games/7-wonders"],
+    "summary": {
+      "fr": "7 Wonders : résumé de test pour les parcours du site, pas un vrai résumé Ludilist.\n\nDeuxième paragraphe de test.\n\nTroisième paragraphe de test.",
+      "en": "7 Wonders: test summary for the site journeys, not a real Ludilist summary.\n\nSecond test paragraph.\n\nThird test paragraph."
+    }
+  },
+  {
+    "bggId": 230802,
+    "name": "Azul",
+    "year": 2017,
+    "players": [2, 4],
+    "playtime": [30, 45],
+    "age": 8,
+    "designers": ["Michael Kiesling"],
+    "publishers": ["Plan B Games"],
+    "checkedAgainst": ["https://en.wikipedia.org/wiki/Azul_(board_game)", "https://www.nextmove-games.com/en/azul/azul-game/"],
+    "summary": {
+      "fr": "Azul : résumé de test pour les parcours du site, pas un vrai résumé Ludilist.\n\nDeuxième paragraphe de test.\n\nTroisième paragraphe de test.",
+      "en": "Azul: test summary for the site journeys, not a real Ludilist summary.\n\nSecond test paragraph.\n\nThird test paragraph."
+    }
+  },
+  {
+    "bggId": 9209,
+    "name": "Ticket to Ride",
+    "frTitle": "Les Aventuriers du Rail",
+    "year": 2004,
+    "players": [2, 5],
+    "playtime": [30, 60],
+    "age": 8,
+    "designers": ["Alan R. Moon"],
+    "publishers": ["Days of Wonder"],
+    "checkedAgainst": ["https://en.wikipedia.org/wiki/Ticket_to_Ride_(board_game)", "https://www.daysofwonder.com/game/ticket-to-ride/"],
+    "summary": {
+      "fr": "Les Aventuriers du Rail : résumé de test pour les parcours du site, pas un vrai résumé Ludilist.\n\nDeuxième paragraphe de test.\n\nTroisième paragraphe de test.",
+      "en": "Ticket to Ride: test summary for the site journeys, not a real Ludilist summary.\n\nSecond test paragraph.\n\nThird test paragraph."
+    }
+  },
+  {
+    "bggId": 204583,
+    "name": "Kingdomino",
+    "year": 2016,
+    "players": [2, 4],
+    "playtime": [15, 15],
+    "age": 8,
+    "designers": ["Bruno Cathala"],
+    "publishers": ["Blue Orange Games"],
+    "checkedAgainst": ["https://en.wikipedia.org/wiki/Kingdomino", "https://blog.blueorangegames.com/blue-orange-products/"],
+    "summary": {
+      "fr": "Kingdomino : résumé de test pour les parcours du site, pas un vrai résumé Ludilist.\n\nDeuxième paragraphe de test.\n\nTroisième paragraphe de test.",
+      "en": "Kingdomino: test summary for the site journeys, not a real Ludilist summary.\n\nSecond test paragraph.\n\nThird test paragraph."
+    }
+  },
+  {
+    "bggId": 98778,
+    "name": "Hanabi",
+    "year": 2010,
+    "players": [2, 5],
+    "playtime": [20, 30],
+    "age": 8,
+    "designers": ["Antoine Bauza"],
+    "publishers": ["Les XII Singes"],
+    "checkedAgainst": ["https://en.wikipedia.org/wiki/Hanabi_(card_game)", "https://fr.wikipedia.org/wiki/Hanabi_(jeu)"],
+    "summary": {
+      "fr": "Hanabi : résumé de test pour les parcours du site, pas un vrai résumé Ludilist.\n\nDeuxième paragraphe de test.\n\nTroisième paragraphe de test.",
+      "en": "Hanabi: test summary for the site journeys, not a real Ludilist summary.\n\nSecond test paragraph.\n\nThird test paragraph."
+    }
+  },
+  {
+    "bggId": 40692,
+    "name": "Small World",
+    "year": 2009,
+    "players": [2, 5],
+    "playtime": [40, 80],
+    "age": 8,
+    "designers": ["Philippe Keyaerts"],
+    "publishers": ["Days of Wonder"],
+    "checkedAgainst": [
+      "https://en.wikipedia.org/wiki/Small_World_(board_game)",
+      "https://www.daysofwonder.com/small-world-universe/small-world/",
+      "https://fr.wikipedia.org/wiki/Small_World"
+    ],
+    "summary": {
+      "fr": "Small World : résumé de test pour les parcours du site, pas un vrai résumé Ludilist.\n\nDeuxième paragraphe de test.\n\nTroisième paragraphe de test.",
+      "en": "Small World: test summary for the site journeys, not a real Ludilist summary.\n\nSecond test paragraph.\n\nThird test paragraph."
+    }
+  }
+]

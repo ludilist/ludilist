@@ -1,0 +1,1 @@
+ALTER TABLE "game_editions" ADD COLUMN "contents" text[] DEFAULT '{}' NOT NULL;

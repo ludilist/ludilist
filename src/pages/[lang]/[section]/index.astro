@@ -1,0 +1,171 @@
+---
+import GameCard from '../../../components/GameCard.astro';
+import GameFilters from '../../../components/GameFilters.astro';
+import LegalContent from '../../../components/LegalContent.astro';
+import SourcesContent from '../../../components/SourcesContent.astro';
+import Base from '../../../layouts/Base.astro';
+import { isLocale, locales, paths, sectionFromSegment, t } from '../../../i18n';
+import { hasFilters, parseFilters, type Filters } from '../../../lib/filters';
+import { dataUpdatedAt, listGames, PAGE_SIZE, type GameCard as Card } from '../../../lib/games';
+import { PLAYER_STEPS } from '../../../lib/tracks';
+import { cachePage } from '../../../lib/cache';
+
+const { lang, section: segment } = Astro.params;
+if (!isLocale(lang)) return Astro.rewrite('/404');
+const locale = lang;
+const section = sectionFromSegment(locale, segment ?? '');
+// Designers and publishers only have one page each, no index.
+if (!section || section === 'designers' || section === 'publishers') return Astro.rewrite('/404');
+
+let title: string;
+let description: string;
+let alternates: Record<string, string>;
+let items: Card[] = [];
+let page = 1;
+let lastPage = 1;
+let total = 0;
+let filters: Filters = {};
+let filtered = false;
+let chips: { label: string; href: string }[] = [];
+let heading: string;
+let updatedAt: Date | null;
+
+function chipLabel(key: keyof Filters, value: string | number): string {
+  if (key === 'q') return t(locale, 'filters.chip.q', { q: value });
+  if (key === 'players') {
+    if (value === 1) return t(locale, 'filters.chip.playersOne');
+    return t(locale, value === PLAYER_STEPS.at(-1) ? 'filters.chip.playersMore' : 'filters.chip.players', { n: value });
+  }
+  return t(locale, `filters.chip.${key}`, { n: value });
+}
+
+if (section === 'games') {
+  const pageParam = Astro.url.searchParams.get('page');
+  page = pageParam === null ? 1 : Number(pageParam);
+  if (!Number.isInteger(page) || page < 1) page = 1;
+  filters = parseFilters(Astro.url.searchParams);
+  filtered = hasFilters(filters);
+  // One address per search: the form also sends its empty fields, and links may carry stray or misordered parameters.
+  const address = paths.games(locale, page, filters);
+  if (`${Astro.url.pathname}${Astro.url.search}` !== address) return Astro.redirect(address, 301);
+  const db = await Astro.locals.db();
+  const result = await listGames(db, locale, page, filters);
+  items = result.items;
+  total = result.total;
+  updatedAt = result.dataUpdatedAt;
+  lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (page > lastPage) return Astro.rewrite('/404');
+  const count = `${total} ${t(locale, total === 1 ? 'filters.countOne' : 'filters.countMany')}`;
+  heading = page > 1 ? `${t(locale, 'games.title')} · ${t(locale, 'games.page', { page })}` : t(locale, 'games.title');
+  title = filtered ? `${count} · ${heading}` : heading;
+  description = t(locale, 'games.description');
+  alternates = Object.fromEntries(locales.map((l) => [l, paths.games(l, page, filters)]));
+  chips = (Object.keys(filters) as (keyof Filters)[]).map((key) => {
+    const { [key]: _, ...rest } = filters;
+    return { label: chipLabel(key, filters[key]!), href: paths.games(locale, 1, rest) };
+  });
+} else {
+  title = heading = t(locale, section === 'sources' ? 'sources.title' : 'legal.title');
+  description = t(locale, 'site.description');
+  alternates = Object.fromEntries(locales.map((l) => [l, paths[section](l)]));
+  updatedAt = await dataUpdatedAt(await Astro.locals.db());
+}
+cachePage(Astro.cache, section === 'games' ? ['games'] : []);
+---
+
+<Base
+  locale={locale}
+  updatedAt={updatedAt}
+  title={`${title} | Ludilist`}
+  description={description}
+  alternates={alternates}
+  noindex={section === 'legal' || filtered}
+  crumbs={[{ label: t(locale, 'breadcrumb.home'), href: paths.home(locale) }]}
+>
+  <header class="border-b border-ink px-4 pb-6 pt-6 lg:px-8 lg:pb-9 lg:pt-9">
+    <h1 class="display text-[clamp(2.5rem,11vw,4.25rem)]">{heading}</h1>
+    {section === 'games' && <p class="mt-4 max-w-[60ch]">{description}</p>}
+  </header>
+  {
+    section === 'games' && (
+      <div class="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <GameFilters locale={locale} filters={filters} />
+        <section class="lg:border-l lg:border-ink" aria-labelledby="results-heading">
+          <div class="tag flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink bg-ink px-4 py-3.5 text-sheet lg:px-8 lg:py-4">
+            <h2 id="results-heading">
+              <b class="mr-1.5 font-mono text-xl tracking-[0.06em]">{total}</b>
+              {t(locale, total === 1 ? 'filters.countOne' : 'filters.countMany')}
+            </h2>
+            {chips.map((chip) => (
+              <a class="chip" href={chip.href} aria-label={t(locale, 'filters.remove', { label: chip.label })}>
+                <span>{chip.label}</span>
+                <span class="font-bold" aria-hidden="true">
+                  ×
+                </span>
+              </a>
+            ))}
+          </div>
+          {items.length > 0 ? (
+            <ul class="grid gap-px sm:grid-cols-2">
+              {items.map((game) => (
+                <GameCard locale={locale} game={game} heading="h3" />
+              ))}
+            </ul>
+          ) : (
+            <div class="mx-4 mb-8 mt-6 lg:m-8">
+              <p class="hatch-ink border-[1.25px] border-ink p-4">
+                <span class="box-decoration-clone bg-sheet px-1.5 py-px">{t(locale, 'filters.none')}</span>
+              </p>
+              <p class="mt-4">
+                <a class="control tag" href={paths.games(locale)}>
+                  {t(locale, 'filters.clear')}
+                </a>
+              </p>
+            </div>
+          )}
+          {lastPage > 1 && (
+            <nav
+              class="tag mt-px flex items-center justify-between gap-3 border-t border-ink px-4 py-4 lg:px-8"
+              aria-label={t(locale, 'games.pageOf', { page, total: lastPage })}
+            >
+              {page > 1 ? (
+                <a href={paths.games(locale, page - 1, filters)} rel="prev" class="control">
+                  {t(locale, 'games.previous')}
+                </a>
+              ) : (
+                <span />
+              )}
+              <span class="text-mid">{t(locale, 'games.pageOf', { page, total: lastPage })}</span>
+              {page < lastPage ? (
+                <a href={paths.games(locale, page + 1, filters)} rel="next" class="control">
+                  {t(locale, 'games.next')}
+                </a>
+              ) : (
+                <span />
+              )}
+            </nav>
+          )}
+        </section>
+      </div>
+    )
+  }
+  {section === 'sources' && <SourcesContent locale={locale} />}
+  {section === 'legal' && <LegalContent locale={locale} />}
+</Base>
+
+<style>
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border: 1.25px solid var(--color-sheet);
+    text-decoration-line: none;
+  }
+  .chip:hover,
+  .chip:focus-visible {
+    background: var(--color-sheet);
+    color: var(--color-ink);
+  }
+</style>

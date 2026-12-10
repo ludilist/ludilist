@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its running check. Runs on main are never cancelled: each commit keeps its
+# own result.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ludilist
+          POSTGRES_PASSWORD: ludilist
+          POSTGRES_DB: ludilist
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ludilist" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://ludilist:ludilist@localhost:5432/ludilist
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request is checked out as its merge commit: its first parent is the base branch (see Lighthouse below).
+          fetch-depth: 2
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+      - run: pnpm install --frozen-lockfile
+      - name: Types
+        run: pnpm check
+      - name: Migrations
+        run: pnpm db:migrate
+      - name: Tests (unit and database)
+        run: pnpm test
+      # A few games with placeholder summaries: the real ones are private data.
+      - name: Ludilist games
+        run: pnpm db:seed
+        env:
+          PRIVATE_DATA_DIR: e2e/fixtures
+      - name: Build
+        run: pnpm build
+      - name: Start and key pages
+        run: |
+          pnpm exec astro preview --port 4322 > preview.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4322/fr && break; sleep 1; done
+          for u in /fr /en /fr/jeux /en/games /fr/jeux/azul /en/games/azul /fr/jeux/les-aventuriers-du-rail /en/games/ticket-to-ride /fr/sources /fr/mentions-legales /en/legal /fr/auteurs/antoine-bauza /en/publishers/days-of-wonder /sitemap.xml /sitemaps/games-1.xml /sitemaps/credits-1.xml /robots.txt; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:4322$u"); echo "$code $u"; [ "$code" = 200 ] || exit 1
+          done
+          for u in /fr/jeux/inconnu /en/games/les-aventuriers-du-rail /fr/auteurs/inconnu /fr/auteurs; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:4322$u"); echo "$code $u"; [ "$code" = 404 ] || exit 1
+          done
+      - name: Key journeys (Playwright, desktop and mobile)
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:e2e
+      - name: Journey report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+      # Lighthouse takes half of a run: on a pull request it is skipped when nothing the browser loads changed. It
+      # always runs on main, whose result the deployment requires.
+      - name: Does the change touch the site?
+        id: site
+        run: |
+          # Only a pull request compares with its base: main's first commit has no parent.
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then echo "lighthouse=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          if grep -qx 'scripts/ci-lighthouse\.ts' <<< "$changed" \
+            || grep -qvE '^(data|docs|tests|scripts)/|^[^/]+\.md$' <<< "$changed"; then
+            echo "lighthouse=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Lighthouse (mobile, 95 minimum)
+        if: steps.site.outputs.lighthouse == 'true'
+        run: pnpm exec tsx scripts/ci-lighthouse.ts http://localhost:4322/fr http://localhost:4322/fr/jeux http://localhost:4322/fr/jeux/azul

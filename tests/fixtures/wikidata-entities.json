@@ -1,0 +1,902 @@
+{
+  "games": {
+    "Q228308": {
+      "id": "Q228308",
+      "labels": {
+        "fr": {
+          "language": "fr",
+          "value": "Les Aventuriers du Rail"
+        },
+        "en": {
+          "language": "en",
+          "value": "Ticket to Ride"
+        },
+        "de": {
+          "language": "de",
+          "value": "Zug um Zug"
+        }
+      },
+      "sitelinks": {
+        "dewiki": { "site": "dewiki", "title": "Zug um Zug (Spiel)" },
+        "enwiki": { "site": "enwiki", "title": "Ticket to Ride (board game)" },
+        "frwiki": { "site": "frwiki", "title": "Les Aventuriers du Rail" }
+      },
+      "claims": {
+        "P31": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 131436,
+                  "id": "Q131436"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P2339": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": "9209",
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "P123": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 509534,
+                  "id": "Q509534"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          },
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 507269,
+                  "id": "Q507269"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          },
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 2402727,
+                  "id": "Q2402727"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          },
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 20049710,
+                  "id": "Q20049710"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          },
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 17631651,
+                  "id": "Q17631651"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          },
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 3138899,
+                  "id": "Q3138899"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          },
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 4198514,
+                  "id": "Q4198514"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          },
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 85986663,
+                  "id": "Q85986663"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          },
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 65248386,
+                  "id": "Q65248386"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P2899": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "amount": "+8",
+                  "unit": "http://www.wikidata.org/entity/Q24564698"
+                },
+                "type": "quantity"
+              }
+            }
+          }
+        ],
+        "P577": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "time": "+2004-00-00T00:00:00Z",
+                  "timezone": 0,
+                  "before": 0,
+                  "after": 0,
+                  "precision": 9,
+                  "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+                },
+                "type": "time"
+              }
+            }
+          }
+        ],
+        "P1872": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "amount": "+2",
+                  "unit": "1"
+                },
+                "type": "quantity"
+              }
+            }
+          }
+        ],
+        "P1873": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "amount": "+5",
+                  "unit": "1"
+                },
+                "type": "quantity"
+              }
+            }
+          }
+        ],
+        "P2047": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "amount": "+30",
+                  "unit": "http://www.wikidata.org/entity/Q7727"
+                },
+                "type": "quantity"
+              }
+            }
+          },
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "amount": "+60",
+                  "unit": "http://www.wikidata.org/entity/Q7727"
+                },
+                "type": "quantity"
+              }
+            }
+          }
+        ],
+        "P170": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 431402,
+                  "id": "Q431402"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P18": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": { "value": "Deskohraní 08-09-27 212.jpg", "type": "string" }
+            }
+          }
+        ]
+      }
+    },
+    "Q3432672": {
+      "id": "Q3432672",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Railways of the World"
+        },
+        "de": {
+          "language": "de",
+          "value": "Railroad Tycoon"
+        },
+        "fr": {
+          "language": "fr",
+          "value": "Railroad Tycoon : The Boardgame"
+        }
+      },
+      "claims": {
+        "P31": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 131436,
+                  "id": "Q131436"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P123": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 4120670,
+                  "id": "Q4120670"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P577": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "time": "+2005-10-00T00:00:00Z",
+                  "timezone": 0,
+                  "before": 0,
+                  "after": 0,
+                  "precision": 10,
+                  "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+                },
+                "type": "time"
+              }
+            }
+          }
+        ],
+        "P2047": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "amount": "+2",
+                  "unit": "http://www.wikidata.org/entity/Q25235",
+                  "upperBound": "+3",
+                  "lowerBound": "+1"
+                },
+                "type": "quantity"
+              }
+            }
+          }
+        ],
+        "P2339": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": "17133",
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "P1872": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "amount": "+2",
+                  "unit": "1"
+                },
+                "type": "quantity"
+              }
+            }
+          }
+        ],
+        "P1873": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "amount": "+6",
+                  "unit": "1"
+                },
+                "type": "quantity"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "Q11413": {
+      "id": "Q11413",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "go"
+        },
+        "fr": {
+          "language": "fr",
+          "value": "go"
+        },
+        "de": {
+          "language": "de",
+          "value": "Go"
+        },
+        "pt": {
+          "language": "pt",
+          "value": "go"
+        }
+      },
+      "claims": {
+        "P2339": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": "188",
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "P31": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 1188693,
+                  "id": "Q1188693"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P1872": [
+          {
+            "rank": "deprecated",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "amount": "+1",
+                  "unit": "1"
+                },
+                "type": "quantity"
+              }
+            }
+          }
+        ],
+        "P1873": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "amount": "+2",
+                  "unit": "1"
+                },
+                "type": "quantity"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "Q60773519": {
+      "id": "Q60773519",
+      "labels": {
+        "pt": {
+          "language": "pt",
+          "value": "Everdell"
+        }
+      },
+      "claims": {
+        "P31": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 131436,
+                  "id": "Q131436"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P2339": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": "199792",
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "P1872": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "amount": "+1",
+                  "unit": "1"
+                },
+                "type": "quantity"
+              }
+            }
+          }
+        ],
+        "P1873": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "amount": "+4",
+                  "unit": "1"
+                },
+                "type": "quantity"
+              }
+            }
+          }
+        ],
+        "P577": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "time": "+2018-00-00T00:00:00Z",
+                  "timezone": 0,
+                  "before": 0,
+                  "after": 0,
+                  "precision": 9,
+                  "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+                },
+                "type": "time"
+              }
+            }
+          }
+        ],
+        "P123": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 277303,
+                  "id": "Q277303"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          },
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 2067299,
+                  "id": "Q2067299"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "Q42576328": {
+      "id": "Q42576328",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "1989: Dawn of Freedom"
+        },
+        "fr": {
+          "language": "fr",
+          "value": "1989: L'Aube la Liberté"
+        }
+      },
+      "claims": {
+        "P31": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 131436,
+                  "id": "Q131436"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P2339": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": "26997",
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "P577": [
+          {
+            "rank": "preferred",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "time": "+2012-00-00T00:00:00Z",
+                  "timezone": 0,
+                  "before": 0,
+                  "after": 0,
+                  "precision": 9,
+                  "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+                },
+                "type": "time"
+              }
+            }
+          },
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "time": "+2013-00-00T00:00:00Z",
+                  "timezone": 0,
+                  "before": 0,
+                  "after": 0,
+                  "precision": 9,
+                  "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+                },
+                "type": "time"
+              }
+            }
+          },
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "time": "+2014-00-00T00:00:00Z",
+                  "timezone": 0,
+                  "before": 0,
+                  "after": 0,
+                  "precision": 9,
+                  "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+                },
+                "type": "time"
+              }
+            }
+          }
+        ],
+        "P1872": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "amount": "+2",
+                  "unit": "1"
+                },
+                "type": "quantity"
+              }
+            }
+          }
+        ],
+        "P1873": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": {
+                  "amount": "+2",
+                  "unit": "1"
+                },
+                "type": "quantity"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "refs": {
+    "Q431402": {
+      "id": "Q431402",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Alan R. Moon"
+        },
+        "fr": {
+          "language": "fr",
+          "value": "Alan R. Moon"
+        }
+      },
+      "claims": {
+        "P3505": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": "9",
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "Q509534": {
+      "id": "Q509534",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Days of Wonder"
+        },
+        "fr": {
+          "language": "fr",
+          "value": "Days of Wonder"
+        }
+      },
+      "claims": {
+        "P6160": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": "1027",
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "Q507269": {
+      "id": "Q507269",
+      "labels": {
+        "fr": {
+          "language": "fr",
+          "value": "Bandai"
+        },
+        "en": {
+          "language": "en",
+          "value": "Bandai"
+        }
+      },
+      "claims": {
+        "P6160": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": "934",
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "Q4120670": {
+      "id": "Q4120670",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Eagle Games"
+        }
+      },
+      "claims": {}
+    },
+    "Q277303": {
+      "id": "Q277303",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "999 Games"
+        },
+        "fr": {
+          "language": "fr",
+          "value": "999 Games"
+        }
+      },
+      "claims": {
+        "P6160": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": "267",
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "Q2067299": {
+      "id": "Q2067299",
+      "labels": {
+        "fr": {
+          "language": "fr",
+          "value": "Pegasus Press"
+        },
+        "en": {
+          "language": "en",
+          "value": "Pegasus Spiele"
+        }
+      },
+      "claims": {
+        "P6160": [
+          {
+            "rank": "normal",
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "value": "39",
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

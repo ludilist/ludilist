@@ -1,0 +1,34 @@
+---
+import type { ImageCredit } from '../lib/sources';
+
+interface Props {
+  /** What the image is, before its credit ("Image:", "Logo:"). */
+  label: string;
+  credit: Extract<ImageCredit, { from: 'commons' }>;
+}
+
+const { label, credit } = Astro.props;
+---
+
+<p class="tag from">
+  {label} {credit.author && <span class="text-ink">{credit.author}</span>}
+  {credit.author && <span aria-hidden="true"> · </span>}
+  {
+    credit.licenseUrl ? (
+      <a class="src" href={credit.licenseUrl} rel="license noopener">
+        {credit.license}
+      </a>
+    ) : (
+      <span>{credit.license}</span>
+    )
+  }
+  <span aria-hidden="true"> · </span>
+  <a class="src whitespace-nowrap" href={credit.pageUrl} rel="noopener">Wikimedia&nbsp;Commons</a>
+</p>
+
+<style>
+  .from {
+    margin-top: 0.75rem;
+    color: var(--color-mid);
+  }
+</style>

@@ -1,0 +1,56 @@
+---
+import CreditPage from '../../../components/CreditPage.astro';
+import GamePage from '../../../components/GamePage.astro';
+import { isLocale, paths, sectionFromSegment, type Locale } from '../../../i18n';
+import { getDesigner, getPublisher, publisherNamedAs, type Credit, type CreditKind, type PublisherFacts } from '../../../lib/credits';
+import { getGame, listGames, PAGE_SIZE, type Game, type GameCard } from '../../../lib/games';
+import { cachePage } from '../../../lib/cache';
+
+// One route serves every page at this depth: games, designers and publishers.
+const { lang, section: segment, slug } = Astro.params;
+if (!isLocale(lang) || !slug) return Astro.rewrite('/404');
+const locale: Locale = lang;
+const section = sectionFromSegment(locale, segment ?? '');
+const db = await Astro.locals.db();
+
+let game: Game | undefined;
+let creditPage:
+  | { kind: CreditKind; credit: Credit & { artistTotal?: number } & Partial<PublisherFacts>; games: GameCard[]; page: number; lastPage: number; illustrated?: GameCard[] }
+  | undefined;
+let updatedAt: Date | null = null;
+
+if (section === 'games') {
+  game = await getGame(db, locale, slug);
+  if (!game) return Astro.rewrite('/404');
+  updatedAt = game.dataUpdatedAt;
+  cachePage(Astro.cache, ['games', `game:${game.id}`]);
+} else if (section === 'designers' || section === 'publishers') {
+  const kind: CreditKind = section === 'designers' ? 'designer' : 'publisher';
+  const credit: (Credit & { artistTotal?: number; dataUpdatedAt: Date | null } & Partial<PublisherFacts>) | undefined =
+    kind === 'designer' ? await getDesigner(db, slug) : await getPublisher(db, slug);
+  if (!credit) {
+    const namedAs = kind === 'publisher' ? await publisherNamedAs(db, slug) : undefined;
+    return namedAs ? Astro.redirect(paths.publisher(locale, namedAs), 301) : Astro.rewrite('/404');
+  }
+  const pathOf = (p?: number) => (kind === 'designer' ? paths.designer(locale, slug, p) : paths.publisher(locale, slug, p));
+  const pageParam = Astro.url.searchParams.get('page');
+  const page = pageParam === null ? 1 : Number(pageParam);
+  // One address per page: `?page=1`, an invalid page or stray parameters redirect to it.
+  const address = Number.isInteger(page) && page >= 1 ? pathOf(page) : pathOf();
+  if (`${Astro.url.pathname}${Astro.url.search}` !== address) return Astro.redirect(address, 301);
+  const lastPage = Math.max(1, Math.ceil(credit.total / PAGE_SIZE));
+  if (page > lastPage) return Astro.rewrite('/404');
+  const [games, illustrated] = await Promise.all([
+    listGames(db, locale, page, {}, kind === 'designer' ? { designer: credit.id } : { publisher: credit.id }),
+    page === 1 && credit.artistTotal ? listGames(db, locale, 1, {}, { artist: credit.id }) : undefined,
+  ]);
+  creditPage = { kind, credit, games: games.items, page, lastPage, illustrated: illustrated?.items };
+  updatedAt = credit.dataUpdatedAt;
+  cachePage(Astro.cache, ['games']);
+} else {
+  return Astro.rewrite('/404');
+}
+---
+
+{game && <GamePage locale={locale} game={game} updatedAt={updatedAt} />}
+{creditPage && <CreditPage locale={locale} {...creditPage} updatedAt={updatedAt} />}

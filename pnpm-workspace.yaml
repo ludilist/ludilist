@@ -1,0 +1,8 @@
+allowBuilds:
+  esbuild: true
+  workerd: true
+# Some native-binding packages accept emnapi 2.0 prereleases as peers, and pnpm then picks the beta,
+# which breaks `astro check`. Remove once emnapi 2.0 is stable.
+overrides:
+  '@emnapi/core': ^1.11.3
+  '@emnapi/runtime': ^1.11.3
