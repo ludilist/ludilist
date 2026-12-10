@@ -6,3 +6,5 @@ allowBuilds:
 overrides:
   '@emnapi/core': ^1.11.3
   '@emnapi/runtime': ^1.11.3
+  # miniflare (local dev and preview only) accepts ws versions with a memory exhaustion flaw, fixed in 8.23; remove once it requires that version.
+  ws: ^8.23.0
