@@ -90,7 +90,8 @@ export const gameEans = pgTable(
 );
 
 /**
- * The boxes of a game, one per barcode (language versions, formats, reprints), rebuilt by the merge from every source.
+ * The boxes of a game, one per edition key (language versions, formats, reprints), rebuilt by the merge from every source.
+ * The key is the box's barcode when it has one, otherwise a slug of its title; it is unique within the game only.
  * `released` is the box's release, never the game's year; the box sides are in millimetres.
  */
 export const gameEditions = pgTable(
@@ -99,7 +100,8 @@ export const gameEditions = pgTable(
     gameId: integer('game_id')
       .notNull()
       .references(() => games.id, { onDelete: 'cascade' }),
-    ean: text('ean').notNull(),
+    editionKey: text('edition_key').notNull(),
+    ean: text('ean'),
     source: text('source').$type<DataSource>().notNull(),
     title: text('title').notNull(),
     publisher: text('publisher'),
@@ -114,7 +116,7 @@ export const gameEditions = pgTable(
     /** The publisher's visuals of this box, hosted by Ludilist; the game's gallery is built from them (`src/lib/gallery.ts`). */
     images: jsonb('images').$type<EditionImage[]>().notNull().default([]),
   },
-  (t) => [primaryKey({ columns: [t.gameId, t.ean] }), index('game_editions_ean_idx').on(t.ean)],
+  (t) => [primaryKey({ columns: [t.gameId, t.editionKey] }), index('game_editions_ean_idx').on(t.ean)],
 );
 
 /** Each rating site's own figures, never merged with another's. */

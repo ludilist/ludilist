@@ -280,6 +280,7 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
       await db.insert(gameEditions).values([
         {
           gameId,
+          editionKey: '0992000000017',
           ean: '0992000000017',
           source: 'catalogue-exemple',
           title: 'PREMIER',
@@ -293,6 +294,7 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
         },
         {
           gameId,
+          editionKey: '0992000000024',
           ean: '0992000000024',
           source: 'catalogue-exemple',
           title: 'PREMIER German version',
