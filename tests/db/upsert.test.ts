@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { and, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { openDb } from '../../scripts/lib/db';
@@ -509,6 +510,32 @@ describe.skipIf(!process.env.DATABASE_URL)('saveSourceGame (real database)', () 
       );
       const [edition] = await editionsOf(gameId!);
       expect(edition!.editionKey).toBe(edition!.ean);
+    });
+
+    it('should merge a stored record saved before editions had keys once the migration has backfilled them', async () => {
+      const gameId = await saveSourceGame(
+        db,
+        record({
+          source: 'wikidata',
+          editions: [
+            { editionKey: '9930000000027', ean: '9930000000027', title: 'Upsert Test Mini', languages: ['fr'] },
+            { editionKey: '9930000000010', ean: '9930000000010', title: 'Upsert Test', languages: ['de'] },
+          ],
+        }),
+      );
+      await db.execute(sql`
+        update source_records set payload = jsonb_set(payload, '{editions}', (select jsonb_agg(e - 'editionKey') from jsonb_array_elements(payload->'editions') e))
+        where source = 'wikidata' and external_id = ${id(1)}`);
+
+      const migration = readFileSync(new URL('../../drizzle/0020_edition_keys.sql', import.meta.url), 'utf8');
+      const backfill = migration.split('--> statement-breakpoint').find((statement) => statement.includes('UPDATE "source_records"'))!;
+      await db.execute(sql.raw(backfill));
+      await db.transaction((tx) => mergeGame(tx, gameId!));
+
+      expect((await editionsOf(gameId!)).map((e) => [e.editionKey, e.ean])).toEqual([
+        ['9930000000010', '9930000000010'],
+        ['9930000000027', '9930000000027'],
+      ]);
     });
   });
   describe('records an import can skip', () => {

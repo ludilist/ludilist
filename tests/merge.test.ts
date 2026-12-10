@@ -191,7 +191,7 @@ describe('mergeRecords', () => {
     expect(merged.provenance.baseGame).toBeUndefined();
   });
 
-  it('should gather the editions of every source, one per barcode, described by the highest-priority source', () => {
+  it('should gather the editions of every source, one per edition key, described by the highest-priority source', () => {
     const merged = mergeRecords([
       record({
         source: 'catalogue-other',
