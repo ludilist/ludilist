@@ -142,6 +142,10 @@ export const en: Dictionary = {
   'game.ref': 'Ref.',
   'game.titleAndSource': 'Title and source',
   'game.sources': 'Sources of this record',
+  'game.bggRating': 'BoardGameGeek rating',
+  'game.bggOutOf': '{average} / 10',
+  'game.bggVotes': '{count} votes',
+  'game.bggRank': 'ranked #{rank}',
   'game.field.name': 'Name',
   'game.field.baseGame': 'Base game',
   'game.field.title': 'Translated title',
@@ -169,15 +173,20 @@ export const en: Dictionary = {
     ', the free knowledge base of the Wikimedia Foundation, whose data is published under the CC0 license. Every game page states the sources of its data and links to the matching Wikidata item.',
   'sources.wikipedia.heading': 'Wikipedia',
   'sources.wikipedia.text':
-    'A value missing from both Wikidata and Ludilist comes from the infobox of the game’s article in the German, English or French Wikipedia (year, players, play time, age, designers, artists, publishers, mechanics, categories). The game page then cites that article and links to it. Only facts are taken, never the text.',
+    'A value missing from the other sources comes from the infobox of the game’s article in the German, English or French Wikipedia (year, players, play time, age, designers, artists, publishers, mechanics, categories). The game page then cites that article and links to it. Only facts are taken, never the text.',
   'sources.commons.heading': 'Wikipedia and Wikimedia Commons',
   'sources.commons.beforeLink':
     'When a publisher gave us its images, with its consent, they come first (box front and back, contents, game in play) and are credited to it. Otherwise a game’s box comes from its English Wikipedia article; its rights stay with its publisher or illustrator. Other images come from',
   'sources.commons.afterLink':
     ', the free media library behind Wikipedia. Each keeps its license: its author, license and a link to its page are shown under the image.',
+  'sources.bgg.heading': 'BoardGameGeek',
+  'sources.bgg.beforeLink':
+    'With its permission, the facts of many games (year, players, play time, age, designers, artists, publishers, mechanics, categories, expansions) and their rating, number of votes and rank come from',
+  'sources.bgg.afterLink':
+    ', the largest board game database. Each record concerned cites it and links to the game’s page on BoardGameGeek. Its descriptions are not used.',
   'sources.ludilist.heading': 'Ludilist',
   'sources.ludilist.text':
-    'Summaries and translated titles are written by Ludilist. For some games, Ludilist also fills in facts missing from Wikidata (year, players, play time, age, designers, publishers), checked against the publisher or Wikipedia: Wikidata always comes first.',
+    'Summaries and translated titles are written by Ludilist. For some games, Ludilist also fills in or corrects facts (year, players, play time, age, designers, publishers), checked against the publisher or Wikipedia: they come before the other sources.',
   'sources.external.heading': 'Reviews, videos and rules',
   'sources.external.text': 'External content is only referenced: we show its title, its author and a link to the original, never the content itself.',
   'legal.title': 'Legal notice',

@@ -1,0 +1,11 @@
+---
+/** BGG's "Powered by BGG" logo, which its permission asks us to show with its data; self-hosted, linked to BGG. */
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<a href="https://boardgamegeek.com" rel="noopener" class:list={['inline-block align-middle', className]}>
+  <img src="/powered-by-bgg.svg" alt="Powered by BGG" width="342" height="76" class="h-6 w-auto" loading="lazy" decoding="async" />
+</a>

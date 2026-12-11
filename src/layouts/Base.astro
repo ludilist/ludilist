@@ -7,6 +7,7 @@ import '@fontsource/jetbrains-mono/latin-700.css';
 import '../styles/global.css';
 import sansFont from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url';
 import handFont from '@fontsource/shantell-sans/files/shantell-sans-latin-400-normal.woff2?url';
+import PoweredByBgg from '../components/PoweredByBgg.astro';
 import Seo from '../components/Seo.astro';
 import { formatDate, locales, paths, t, type Locale } from '../i18n';
 
@@ -107,10 +108,13 @@ const updatedOn = updatedAt && formatDate(locale, updatedAt);
           {' · '}
           <a href="https://www.wikipedia.org" class="font-bold text-ink" rel="noopener">Wikipedia</a>
           {' · '}
+          <a href="https://boardgamegeek.com" class="font-bold text-ink" rel="noopener">BoardGameGeek</a>
+          {' · '}
           <a href={paths.sources(locale)}>{t(locale, 'nav.sources')}</a>
           {' · '}
           <a href={paths.legal(locale)}>{t(locale, 'nav.legal')}</a>
         </p>
+        <p class="mt-2.5"><PoweredByBgg /></p>
         <p class="mt-1.5">
           {t(locale, 'footer.license')}{' '}
           <a href="https://creativecommons.org/licenses/by-sa/4.0/" class="whitespace-nowrap" rel="license noopener">CC BY-SA 4.0</a>

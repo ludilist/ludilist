@@ -8,6 +8,7 @@ import {
   catalogues,
   gameIdentifiers,
   gamePeople,
+  gameRatings,
   gamePublishers,
   games,
   gameTerms,
@@ -205,6 +206,9 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
             left join ${catalogues} c on gi.source = 'catalogue-' || c.slug
             where gi.game_id = ${games.id}`,
       ),
+      bggRating: sql<{ rank: number | null; average: number | null; usersRated: number | null } | null>`(select json_build_object(
+              'rank', r.rank, 'average', r.average, 'usersRated', r.users_rated)
+            from ${gameRatings} r where r.game_id = ${games.id} and r.source = 'bgg')`,
       eans: jsonList<string>(sql`select json_agg(ge.ean order by ge.ean) from ${gameEans} ge where ge.game_id = ${games.id}`),
       editions: jsonList<GameEdition>(
         sql`select json_agg(json_build_object('editionKey', ed.edition_key, 'ean', ed.ean, 'title', ed.title, 'publisher', ed.publisher, 'languages', ed.languages,
@@ -246,6 +250,7 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
     dataUpdatedAt,
     slugs: slugsByLocale(translations),
     sources: citedSources(game.provenance, identifiers),
+    bggRating: bggRatingOf(found.bggRating, identifiers),
     title: translation?.title ?? game.name,
     summary: translation?.summary ?? null,
     designers: credits.filter((c) => c.role === 'designer').map(({ name, slug }) => ({ name, slug })),
@@ -326,6 +331,12 @@ function citedSources(provenance: Record<string, DataSource>, identifiers: Ident
     const id = identifiers.find((i) => i.source === source);
     return id ? [{ source, name: PUBLIC_SOURCES[source].name, url: PUBLIC_SOURCES[source].url(id.externalId), fields }] : [];
   });
+}
+
+/** BGG's rating, votes and rank, with the game's BGG page that must be linked wherever they are shown. */
+function bggRatingOf(rating: { rank: number | null; average: number | null; usersRated: number | null } | null, identifiers: Identifier[]) {
+  const id = identifiers.find((i) => i.source === 'bgg');
+  return rating && id ? { ...rating, url: PUBLIC_SOURCES.bgg.url(id.externalId) } : null;
 }
 
 /** Every game has one translation row per open language, so every locale has a slug. */
