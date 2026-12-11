@@ -1,5 +1,4 @@
 ---
-import PoweredByBgg from './PoweredByBgg.astro';
 import { t, type Locale } from '../i18n';
 
 interface Props {
@@ -23,7 +22,6 @@ const { locale } = Astro.props;
     <dt class="tag">{t(locale, 'sources.bgg.heading')}</dt>
     <dd>
       {t(locale, 'sources.bgg.beforeLink')} <a class="src" href="https://boardgamegeek.com">BoardGameGeek</a>{t(locale, 'sources.bgg.afterLink')}
-      <p class="mt-2.5"><PoweredByBgg /></p>
     </dd>
   </div>
   <div>

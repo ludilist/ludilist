@@ -4,7 +4,6 @@ import EditionList from './EditionList.astro';
 import GameCard from './GameCard.astro';
 import GameImages from './GameImages.astro';
 import Legend from './Legend.astro';
-import PoweredByBgg from './PoweredByBgg.astro';
 import Track from './Track.astro';
 import Base from '../layouts/Base.astro';
 import { formatDate, formatNumber, locales, paths, t, type Locale, type MessageKey } from '../i18n';
@@ -211,9 +210,8 @@ const jsonLd = [
           <div class="mt-5 border-t border-ink pt-3">
             <p class="tag text-mid">{t(locale, 'game.bggRating')}</p>
             <p class="mt-1">{bggFigures.join(' · ')}</p>
-            <p class="tag mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <p class="tag mt-1.5">
               <a class="src" href={bgg.url} rel="noopener">BoardGameGeek</a>
-              <PoweredByBgg />
             </p>
           </div>
         )
