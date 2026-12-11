@@ -85,10 +85,12 @@ test.describe('search and criteria', () => {
 });
 
 test.describe('game page', () => {
-  test('never names BoardGameGeek', async ({ page }) => {
+  test('credits BoardGameGeek with its logo in the footer, and shows no BGG rating for a game BGG has not rated', async ({ page }) => {
     await page.goto('/fr/jeux/azul');
-    await expect(page.locator('body')).not.toContainText(/BoardGameGeek|BGG/);
-    await expect(page.locator('a[href*="boardgamegeek.com"]')).toHaveCount(0);
+    const footer = page.getByRole('contentinfo');
+    await expect(footer.getByRole('link', { name: 'BoardGameGeek' })).toHaveAttribute('href', 'https://boardgamegeek.com');
+    await expect(footer.getByRole('img', { name: 'Powered by BGG' })).toBeVisible();
+    await expect(page.getByRole('main')).not.toContainText(t('fr', 'game.bggRating'));
   });
 
   test('shows the rows of the record, without the rating rows while no rating site is imported', async ({ page }) => {
