@@ -19,6 +19,12 @@ const { locale } = Astro.props;
     </dd>
   </div>
   <div>
+    <dt class="tag">{t(locale, 'sources.bgg.heading')}</dt>
+    <dd>
+      {t(locale, 'sources.bgg.beforeLink')} <a class="src" href="https://boardgamegeek.com">BoardGameGeek</a>{t(locale, 'sources.bgg.afterLink')}
+    </dd>
+  </div>
+  <div>
     <dt class="tag">{t(locale, 'sources.wikipedia.heading')}</dt>
     <dd>{t(locale, 'sources.wikipedia.text')}</dd>
   </div>

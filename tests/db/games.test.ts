@@ -7,6 +7,7 @@ import {
   gameEditions,
   gameIdentifiers,
   gamePeople,
+  gameRatings,
   gamePublishers,
   games,
   gameTerms,
@@ -227,6 +228,17 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
           { name: 'Qzw Press', slug: 'qzw-press' },
         ],
       });
+    });
+
+    it("should give BGG's rating, votes and rank with the game's BGG page, and none without a BGG rating", async () => {
+      await db.insert(gameRatings).values({ gameId: testGameIds[1]!, source: 'bgg', rank: 42, average: 7.61, bayesAverage: 7.4, usersRated: 6062, weight: 3.1 });
+      expect((await getGame(db, 'fr', 'premier-du-test'))?.bggRating).toEqual({
+        rank: 42,
+        average: 7.61,
+        usersRated: 6062,
+        url: `https://boardgamegeek.com/boardgame/${FIRST_TEST_ID + 2}`,
+      });
+      expect((await getGame(db, 'fr', 'top-test-second'))?.bggRating).toBeNull();
     });
 
     it('should name its categories, mechanics and awards in the reader language when translated', async () => {

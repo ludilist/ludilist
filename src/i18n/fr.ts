@@ -141,6 +141,10 @@ export const fr = {
   'game.ref': 'Réf.',
   'game.titleAndSource': 'Titre et source',
   'game.sources': 'Sources de cette fiche',
+  'game.bggRating': 'Note BoardGameGeek',
+  'game.bggOutOf': '{average} / 10',
+  'game.bggVotes': '{count} votes',
+  'game.bggRank': '{rank}ᵉ au classement',
   'game.field.name': 'Nom',
   'game.field.baseGame': 'Jeu de base',
   'game.field.title': 'Titre traduit',
@@ -168,15 +172,20 @@ export const fr = {
     ', la base de connaissances libre de la Wikimedia Foundation, dont les données sont publiées sous licence CC0. Chaque fiche indique les sources de ses données et renvoie vers l’élément Wikidata correspondant.',
   'sources.wikipedia.heading': 'Wikipédia',
   'sources.wikipedia.text':
-    'Quand Wikidata et Ludilist n’ont pas une donnée, elle vient de l’encadré de l’article du jeu dans Wikipédia en allemand, en anglais ou en français (année, joueurs, durée, âge, auteurs, illustrateurs, éditeurs, mécaniques, catégories). La fiche cite alors cet article et y renvoie. Seuls les faits sont repris, jamais le texte.',
+    'Quand les autres sources n’ont pas une donnée, elle vient de l’encadré de l’article du jeu dans Wikipédia en allemand, en anglais ou en français (année, joueurs, durée, âge, auteurs, illustrateurs, éditeurs, mécaniques, catégories). La fiche cite alors cet article et y renvoie. Seuls les faits sont repris, jamais le texte.',
   'sources.commons.heading': 'Wikipédia et Wikimedia Commons',
   'sources.commons.beforeLink':
     'Quand un éditeur nous a confié ses images, avec son accord, elles passent en premier (face et dos de la boîte, contenu, partie en cours) et sont créditées à son nom. Sinon, la boîte d’un jeu vient de son article de Wikipédia en anglais ; ses droits restent à son éditeur ou à son illustrateur. Les autres images viennent de',
   'sources.commons.afterLink':
     ', la médiathèque libre de Wikipédia. Chacune garde sa licence : son auteur, sa licence et un lien vers sa page sont indiqués sous l’image.',
+  'sources.bgg.heading': 'BoardGameGeek',
+  'sources.bgg.beforeLink':
+    'Avec son autorisation, les faits de nombreux jeux (année, joueurs, durée, âge, auteurs, illustrateurs, éditeurs, mécaniques, catégories, extensions) ainsi que leur note, leur nombre de votes et leur rang viennent de',
+  'sources.bgg.afterLink':
+    ', la plus grande base de données sur les jeux de société. Chaque fiche concernée le cite et renvoie vers la page du jeu sur BoardGameGeek. Ses descriptions ne sont pas reprises.',
   'sources.ludilist.heading': 'Ludilist',
   'sources.ludilist.text':
-    'Les résumés et les titres traduits sont rédigés par Ludilist. Pour certains jeux, Ludilist complète aussi les faits absents de Wikidata (année, joueurs, durée, âge, auteurs, éditeurs), vérifiés auprès de l’éditeur ou sur Wikipédia : Wikidata passe toujours avant.',
+    'Les résumés et les titres traduits sont rédigés par Ludilist. Pour certains jeux, Ludilist complète ou corrige aussi les faits (année, joueurs, durée, âge, auteurs, éditeurs), vérifiés auprès de l’éditeur ou sur Wikipédia : ils passent avant les autres sources.',
   'sources.external.heading': 'Tests, vidéos et règles',
   'sources.external.text':
     'Les contenus externes sont seulement référencés : nous affichons leur titre, leur auteur et un lien vers l’original, jamais le contenu lui-même.',

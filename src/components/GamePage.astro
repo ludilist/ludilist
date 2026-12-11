@@ -6,7 +6,7 @@ import GameImages from './GameImages.astro';
 import Legend from './Legend.astro';
 import Track from './Track.astro';
 import Base from '../layouts/Base.astro';
-import { formatDate, locales, paths, t, type Locale, type MessageKey } from '../i18n';
+import { formatDate, formatNumber, locales, paths, t, type Locale, type MessageKey } from '../i18n';
 import { formatAge, formatDuration, formatPlayers, summaryParagraphs } from '../lib/format';
 import { isIndexable, type Game } from '../lib/games';
 import { gallery, imageCaption, STICKER_SIZES } from '../lib/gallery';
@@ -84,6 +84,15 @@ const sourceNote = (source: (typeof game.sources)[number]) =>
   isCatalogue(source.source)
     ? t(locale, 'game.sourceNote.catalogue', { date: formatDate(locale, new Date(source.receivedAt!)) })
     : t(locale, `game.sourceNote.${source.source}`);
+// BGG's own figures, as BGG shows them (the average to one decimal), always with a link to the game's BGG page.
+const bgg = game.bggRating;
+const bggFigures = bgg
+  ? [
+      ...(bgg.average !== null ? [t(locale, 'game.bggOutOf', { average: formatNumber(locale, bgg.average, 1) })] : []),
+      ...(bgg.usersRated !== null ? [t(locale, 'game.bggVotes', { count: formatNumber(locale, bgg.usersRated) })] : []),
+      ...(bgg.rank !== null ? [t(locale, 'game.bggRank', { rank: formatNumber(locale, bgg.rank) })] : []),
+    ]
+  : [];
 // The game's page in each public source it was taken from.
 const sameAs = game.sources.flatMap((s) => (s.url ? [s.url] : []));
 const recordedOn = formatDate(locale, game.updatedAt);
@@ -196,6 +205,17 @@ const jsonLd = [
         <Track locale={locale} label={t(locale, 'game.age')} value={age} boxes={ageTrack(game.minAge)} source={sourceOf('minAge')} crayon="plum" />
       </dl>
       <Legend locale={locale} compact />
+      {
+        bgg && bggFigures.length > 0 && (
+          <div class="mt-5 border-t border-ink pt-3">
+            <p class="tag text-mid">{t(locale, 'game.bggRating')}</p>
+            <p class="mt-1">{bggFigures.join(' · ')}</p>
+            <p class="tag mt-1.5">
+              <a class="src" href={bgg.url} rel="noopener">BoardGameGeek</a>
+            </p>
+          </div>
+        )
+      }
     </section>
 
     <section class="border-b border-ink px-4 pb-6 pt-5 lg:col-start-1 lg:row-span-2 lg:row-start-3 lg:border-b-0 lg:px-8 lg:pb-7 lg:pt-6" aria-label={t(locale, 'game.summary')}>
