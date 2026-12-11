@@ -217,8 +217,8 @@ export async function mergeGame(tx: Tx, gameId: number) {
 }
 
 /**
- * The game an expansion expands; null while the site does not have it. The base is a Wikidata id, or the key of a new
- * game of the catalogue (`source`) that names it.
+ * The game an expansion expands; null while the site does not have it. The base is a Wikidata id, else an id of the
+ * source that names it (a BGG id, or the key of a new game of a catalogue).
  */
 async function baseGameOf(tx: Tx, base: string | undefined, source: DataSource | undefined, gameId: number): Promise<number | null> {
   if (base === undefined || source === undefined) return null;
@@ -226,14 +226,17 @@ async function baseGameOf(tx: Tx, base: string | undefined, source: DataSource |
   return baseGame === undefined || baseGame === gameId ? null : baseGame;
 }
 
-/** Links the expansions saved before their base game, once that game arrives. */
-async function linkWaitingExpansions(tx: Tx, gameId: number, qid: string) {
+/**
+ * Links the expansions saved before their base game, once that game arrives: any record naming it by its Wikidata item,
+ * a BGG record naming it by its BGG id.
+ */
+async function linkWaitingExpansions(tx: Tx, gameId: number, source: 'wikidata' | 'bgg', baseId: string) {
   await tx.execute(sql`
     update ${games} set base_game_id = ${gameId}
     where ${games.baseGameId} is null and ${games.id} <> ${gameId} and ${games.id} in (
       select gi.game_id from ${gameIdentifiers} gi
       join ${sourceRecords} sr on sr.source = gi.source and sr.external_id = gi.external_id
-      where sr.payload->>'expansionOf' = ${qid})`);
+      where sr.payload->>'expansionOf' = ${baseId} and (${source} = 'wikidata' or sr.source = ${source}))`);
 }
 
 /** Games holding these source ids. */
@@ -317,7 +320,7 @@ export async function saveSourceGame(db: Db, record: SourceGame): Promise<number
       .values(links.map(([source, externalId]) => ({ gameId, source, externalId })))
       .onConflictDoNothing();
     await mergeGame(tx, gameId);
-    if (record.source === 'wikidata') await linkWaitingExpansions(tx, gameId, record.externalId);
+    if (record.source === 'wikidata' || record.source === 'bgg') await linkWaitingExpansions(tx, gameId, record.source, record.externalId);
     return gameId;
   });
 }

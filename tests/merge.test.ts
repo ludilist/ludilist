@@ -127,6 +127,45 @@ describe('mergeRecords', () => {
     });
   });
 
+  describe('BoardGameGeek', () => {
+    const bgg = record({
+      source: 'bgg',
+      name: 'Ticket to Ride',
+      yearPublished: 2004,
+      minPlayers: 2,
+      maxPlayers: 5,
+      designers: [{ name: 'Alan R. Moon', bggId: 9 }],
+    });
+
+    it('should rank BGG above Wikidata, whatever the order of the records', () => {
+      for (const records of [
+        [bgg, record({ source: 'wikidata', yearPublished: 2005, designers: [{ name: 'Alan Moon' }] })],
+        [record({ source: 'wikidata', yearPublished: 2005, designers: [{ name: 'Alan Moon' }] }), bgg],
+      ]) {
+        const merged = mergeRecords(records);
+        expect(merged.facts.yearPublished).toBe(2004);
+        expect(merged.lists.designers).toEqual([{ name: 'Alan R. Moon', bggId: 9 }]);
+        expect(merged.provenance).toMatchObject({ yearPublished: 'bgg', designers: 'bgg' });
+      }
+    });
+
+    it("should keep the facts Ludilist checked before BGG's", () => {
+      const merged = mergeRecords([bgg, record({ source: 'ludilist', yearPublished: 2003 })]);
+      expect(merged.provenance.yearPublished).toBe('ludilist');
+    });
+
+    it("should keep a publisher catalogue's box facts before BGG's, and BGG's name before the catalogue's", () => {
+      const merged = mergeRecords([bgg, record({ source: 'catalogue-exemple', name: 'LES AVENTURIERS DU RAIL', minPlayers: 2, maxPlayers: 4 })]);
+      expect(merged.facts).toMatchObject({ name: 'Ticket to Ride', maxPlayers: 4 });
+      expect(merged.provenance).toMatchObject({ name: 'bgg', players: 'catalogue-exemple' });
+    });
+
+    it("should keep BGG's rating apart from the others", () => {
+      const rating = { rank: 200, average: 7.4, bayesAverage: 7.3, usersRated: 90_000, weight: 1.8 };
+      expect(mergeRecords([record({ source: 'wikidata' }), record({ source: 'bgg', rating })]).ratings).toEqual([{ source: 'bgg', ...rating }]);
+    });
+  });
+
   describe('publisher catalogues', () => {
     const wikidata = record({
       source: 'wikidata',
