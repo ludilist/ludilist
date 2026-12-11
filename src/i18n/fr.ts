@@ -146,6 +146,7 @@ export const fr = {
   'game.field.title': 'Titre traduit',
   'game.field.image': 'Image',
   'game.field.summary': 'Résumé',
+  'game.sourceNote.bgg': 'Données reprises avec l’autorisation de BoardGameGeek.',
   'game.sourceNote.wikidata': 'Données libres (CC0).',
   'game.sourceNote.wikipedia-de': 'Faits seulement ; le texte de l’article n’est pas repris.',
   'game.sourceNote.wikipedia-en': 'Faits seulement ; le texte de l’article n’est pas repris.',

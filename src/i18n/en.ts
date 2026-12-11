@@ -147,6 +147,7 @@ export const en: Dictionary = {
   'game.field.title': 'Translated title',
   'game.field.image': 'Image',
   'game.field.summary': 'Summary',
+  'game.sourceNote.bgg': 'Data used with BoardGameGeek’s permission.',
   'game.sourceNote.wikidata': 'Free data (CC0).',
   'game.sourceNote.wikipedia-de': 'Facts only; the article’s text is not copied.',
   'game.sourceNote.wikipedia-en': 'Facts only; the article’s text is not copied.',

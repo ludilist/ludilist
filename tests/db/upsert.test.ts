@@ -438,6 +438,27 @@ describe.skipIf(!process.env.DATABASE_URL)('saveSourceGame (real database)', () 
     });
   });
 
+  describe('BoardGameGeek records', () => {
+    it("should join the Wikidata game that gives the record's BGG id", async () => {
+      const gameId = await saveSourceGame(db, record({ source: 'wikidata', externalId: id(20), name: 'Upsert Test BGG', crossIds: { bgg: id(21) } }));
+      expect(await saveSourceGame(db, record({ source: 'bgg', externalId: id(21), name: 'Upsert Test BGG', yearPublished: 2001 }))).toBe(gameId);
+      expect((await gameOf(gameId!)).provenance.yearPublished).toBe('bgg');
+    });
+
+    it('should create the game when no other source knows it', async () => {
+      const gameId = await saveSourceGame(db, record({ source: 'bgg', externalId: id(22), name: 'Upsert Test BGG Only' }));
+      expect((await gameOf(gameId!)).name).toBe('Upsert Test BGG Only');
+    });
+
+    it('should link an expansion to its base game through the base BGG id, even when the expansion comes first', async () => {
+      const expansionId = await saveSourceGame(db, record({ source: 'bgg', externalId: id(24), name: 'Upsert Test BGG Expansion', expansionOf: id(23) }));
+      expect((await gameOf(expansionId!)).baseGameId).toBeNull();
+
+      const baseId = await saveSourceGame(db, record({ source: 'bgg', externalId: id(23), name: 'Upsert Test BGG Base' }));
+      expect((await gameOf(expansionId!)).baseGameId).toBe(baseId);
+    });
+  });
+
   describe('editions', () => {
     const editionsOf = async (gameId: number) =>
       (await db.select().from(gameEditions).where(eq(gameEditions.gameId, gameId)).orderBy(gameEditions.editionKey)).map(

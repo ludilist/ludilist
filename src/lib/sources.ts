@@ -6,22 +6,22 @@ export type CatalogueSource = `catalogue-${string}`;
 
 /**
  * Where a game record comes from. `ludilist` holds the facts Ludilist checked by hand against publishers
- * (`ludilist-games.json` in the private data), `wikipedia-*` the infobox of the game's article in that language, and
- * `catalogue-*` the file a publisher sent.
+ * (`ludilist-games.json` in the private data), `bgg` BoardGameGeek's game (loaded by a private connector),
+ * `wikipedia-*` the infobox of the game's article in that language, and `catalogue-*` the file a publisher sent.
  */
-export type DataSource = 'wikidata' | 'ludilist' | CatalogueSource | `wikipedia-${Wiki}`;
+export type DataSource = 'wikidata' | 'ludilist' | 'bgg' | CatalogueSource | `wikipedia-${Wiki}`;
 
-/** A namespace of game ids: every data source, and `bgg`, only an identifier (the BGG id Wikidata gives a game), never a data source. */
-export type SourceName = DataSource | 'bgg';
+/** A namespace of game ids: the BGG id names a game in `bgg`, also when Wikidata gives it. */
+export type SourceName = DataSource;
 
 export const isCatalogue = (source: string): source is CatalogueSource => source.startsWith('catalogue-');
 
 /**
  * Highest priority first: for each field, the merged game takes the value of the first source that has one.
- * Ludilist's facts come first, as each was checked by hand and cites where; `catalogue` stands for every publisher
- * catalogue. German infoboxes are the most complete and regular; the French publisher field prefers the French edition's.
+ * Ludilist's facts come first, as each was checked by hand and cites where; then BoardGameGeek, the most complete;
+ * `catalogue` stands for every publisher catalogue. German infoboxes are the most complete and regular; the French publisher field prefers the French edition's.
  */
-const SOURCE_PRIORITY = ['ludilist', 'wikidata', 'catalogue', 'wikipedia-de', 'wikipedia-en', 'wikipedia-fr'] as const;
+const SOURCE_PRIORITY = ['ludilist', 'bgg', 'wikidata', 'catalogue', 'wikipedia-de', 'wikipedia-en', 'wikipedia-fr'] as const;
 
 /**
  * What is printed on the box, and the box itself: the publisher's catalogue wins over every other source for these fact
@@ -44,6 +44,7 @@ export function byPriority<T>(items: readonly T[], sourceOf: (item: T) => DataSo
 
 /** Name and page of a game in each public source, to cite where shown values come from. */
 export const PUBLIC_SOURCES = {
+  bgg: { name: 'BoardGameGeek', url: (id: string) => `https://boardgamegeek.com/boardgame/${id}` },
   wikidata: { name: 'Wikidata', url: (id: string) => `https://www.wikidata.org/wiki/${id}` },
   // Page ids: unlike titles, they survive a renamed article.
   'wikipedia-de': { name: 'Wikipedia (DE)', url: (id: string) => `https://de.wikipedia.org/?curid=${id}` },
