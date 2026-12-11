@@ -52,7 +52,7 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
           minPlayers: 2,
           // Ahead of every other game in the list order, with its summary below.
           notability: 2_000_000_000,
-          provenance: { yearPublished: 'wikidata', players: 'wikidata', name: 'ludilist', minAge: catalogueSource },
+          provenance: { yearPublished: 'wikidata', players: 'wikidata', designers: 'ludilist', minAge: catalogueSource },
         },
       ])
       .returning({ id: games.id });
@@ -254,8 +254,8 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
     it('lists the sources its values come from, with the fields each supplied and a link to each public one', async () => {
       const game = await getGame(db, 'fr', 'premier-du-test');
       expect(game?.sources).toEqual([
+        { source: 'ludilist', name: 'Ludilist', url: null, fields: ['designers'] },
         { source: 'wikidata', name: 'Wikidata', url: 'https://www.wikidata.org/wiki/Q992000002', fields: ['players', 'yearPublished'] },
-        { source: 'ludilist', name: 'Ludilist', url: null, fields: ['name'] },
         {
           source: catalogueSource,
           name: cataloguePublisher.name,

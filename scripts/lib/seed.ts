@@ -34,7 +34,6 @@ export type TermNames = Record<'mechanic' | 'category', Record<string, string>>;
 
 const named = (names: string[]) => names.map((name) => ({ name }));
 
-/** A Ludilist game as a source record: Wikidata wins over it. */
 const catalogueSource = (g: LudilistGame): CatalogueSource | null => (g.catalogue ? `catalogue-${g.catalogue.slug}` : null);
 
 /** The game's id, as a source and an id in that source: its BGG id, or its catalogue key. */
@@ -43,6 +42,7 @@ function linkOf(g: LudilistGame): [SourceName, string] {
   return g.catalogue ? [catalogueSource(g)!, g.catalogue.key] : ['bgg', String(g.bggId)];
 }
 
+/** A Ludilist game as a source record: its checked facts win over Wikidata, except its name, which only labels it. */
 export const toSourceGame = (g: LudilistGame): SourceGame => ({
   source: 'ludilist',
   externalId: g.catalogue ? `${catalogueSource(g)}:${g.catalogue.key}` : String(g.bggId),

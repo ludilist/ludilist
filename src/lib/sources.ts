@@ -18,10 +18,10 @@ export const isCatalogue = (source: string): source is CatalogueSource => source
 
 /**
  * Highest priority first: for each field, the merged game takes the value of the first source that has one.
- * `catalogue` stands for every publisher catalogue. German infoboxes are the most complete and regular;
- * the French publisher field prefers the French edition's.
+ * Ludilist's facts come first, as each was checked by hand and cites where; `catalogue` stands for every publisher
+ * catalogue. German infoboxes are the most complete and regular; the French publisher field prefers the French edition's.
  */
-const SOURCE_PRIORITY = ['wikidata', 'ludilist', 'catalogue', 'wikipedia-de', 'wikipedia-en', 'wikipedia-fr'] as const;
+const SOURCE_PRIORITY = ['ludilist', 'wikidata', 'catalogue', 'wikipedia-de', 'wikipedia-en', 'wikipedia-fr'] as const;
 
 /**
  * What is printed on the box, and the box itself: the publisher's catalogue wins over every other source for these fact
@@ -31,6 +31,8 @@ const CATALOGUE_FIRST: ReadonlySet<string> = new Set(['players', 'playtime', 'mi
 
 /** Rank of a source for a merged field (lower wins); without a field, its rank in the general order. */
 export function sourceRank(source: DataSource, field?: string): number {
+  // A Ludilist entry's name only labels it in the file: the game's name comes from the other sources.
+  if (source === 'ludilist' && field === 'name') return SOURCE_PRIORITY.length;
   if (!isCatalogue(source)) return SOURCE_PRIORITY.indexOf(source);
   return field !== undefined && CATALOGUE_FIRST.has(field) ? -1 : SOURCE_PRIORITY.indexOf('catalogue');
 }
