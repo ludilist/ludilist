@@ -39,7 +39,7 @@ describe.skipIf(!process.env.DATABASE_URL)('seedLudilist (real database)', () =>
     const testGames = db
       .select({ id: gameIdentifiers.gameId })
       .from(gameIdentifiers)
-      .where(or(like(gameIdentifiers.externalId, TEST_IDS), like(gameIdentifiers.externalId, TEST_KEYS)));
+      .where(or(like(gameIdentifiers.externalId, TEST_IDS), like(gameIdentifiers.externalId, `Q${TEST_IDS}`), like(gameIdentifiers.externalId, TEST_KEYS)));
     await db.delete(games).where(inArray(games.id, testGames));
     await db
       .delete(sourceRecords)
@@ -238,9 +238,60 @@ describe.skipIf(!process.env.DATABASE_URL)('seedLudilist (real database)', () =>
       expect(await db.select().from(sourceRecords).where(like(sourceRecords.externalId, TEST_KEYS))).toEqual([]);
     });
 
-    it('refuses a game with both a BGG id and a catalogue key, or neither', async () => {
+    it('refuses a game named by two ids, or by none', async () => {
       await expect(seedLudilist(db, [{ ...summaryOnly(key), bggId: FIRST_TEST_ID + 50 }], noTerms)).rejects.toThrow('Seed Test Toutim');
+      await expect(seedLudilist(db, [{ ...summaryOnly(key), wikidata: `Q${FIRST_TEST_ID + 50}` }], noTerms)).rejects.toThrow('Seed Test Toutim');
       await expect(seedLudilist(db, [{ name: 'Seed Test None' }], noTerms)).rejects.toThrow('Seed Test None');
+    });
+  });
+
+  describe('games named by their Wikidata item', () => {
+    const qid = `Q${FIRST_TEST_ID + 60}`;
+    // A game Wikidata knows without a BGG id, as the Wikidata import saves it.
+    const wikidataGame = (crossIds: SourceGame['crossIds'] = {}): SourceGame => ({
+      source: 'wikidata',
+      externalId: qid,
+      name: 'Seed Test Wikidata Game',
+      titles: {},
+      yearPublished: 1998,
+      minPlayers: 2,
+      maxPlayers: 8,
+      minPlaytime: null,
+      maxPlaytime: null,
+      minAge: null,
+      imageUrl: null,
+      thumbnailUrl: null,
+      imageCredit: null,
+      designers: [],
+      artists: [],
+      publishers: [],
+      mechanics: [],
+      categories: [],
+      awards: [],
+      rating: null,
+      notability: null,
+      crossIds,
+    });
+    const byItem: LudilistGame = { wikidata: qid, name: 'Seed Test Wikidata Game', age: 10, checkedAgainst: ['https://example.com/a'], summary: { fr: 'Résumé.', en: 'Summary.' } };
+
+    it('should give its summary and facts to the game Wikidata created when named by its item', async () => {
+      const gameId = await saveSourceGame(db, wikidataGame());
+
+      expect(await seedLudilist(db, [byItem], noTerms)).toEqual({ saved: 1, unchanged: 0, notMerged: 0, waiting: 0 });
+      expect((await db.select().from(games).where(eq(games.id, gameId!)))[0]).toMatchObject({ minAge: 10, maxPlayers: 8 });
+      const summaries = await db.select({ summary: gameTranslations.summary }).from(gameTranslations).where(eq(gameTranslations.gameId, gameId!));
+      expect(summaries.map((t) => t.summary).sort()).toEqual(['Résumé.', 'Summary.']);
+    });
+
+    it('should wait, creating nothing, when no game has that Wikidata item yet', async () => {
+      expect(await seedLudilist(db, [byItem], noTerms)).toEqual({ saved: 0, unchanged: 0, notMerged: 0, waiting: 1 });
+      expect(await db.select().from(sourceRecords).where(eq(sourceRecords.externalId, qid))).toEqual([]);
+    });
+
+    it('should stop at the second entry when two entries name the same game by its BGG id and its Wikidata item', async () => {
+      await saveSourceGame(db, wikidataGame({ bgg: String(FIRST_TEST_ID + 60) }));
+
+      await expect(seedLudilist(db, [ludilistGame(FIRST_TEST_ID + 60), byItem], noTerms)).rejects.toThrow('name the same game');
     });
   });
 });

@@ -11,7 +11,7 @@ const gamesFile = privateDataPath('ludilist-games.json');
 const games = existsSync(gamesFile) ? (JSON.parse(readFileSync(gamesFile, 'utf8')) as LudilistGame[]) : [];
 
 const FACTS = ['year', 'players', 'playtime', 'age', 'designers', 'publishers'] as const;
-const ALLOWED = new Set(['bggId', 'catalogue', 'name', 'frTitle', ...FACTS, 'checkedAgainst', 'summary']);
+const ALLOWED = new Set(['bggId', 'wikidata', 'catalogue', 'name', 'frTitle', ...FACTS, 'checkedAgainst', 'summary']);
 
 // Ludilist publishes these facts under its own license: they must be checked against sources other than BGG.
 describe.skipIf(!existsSync(gamesFile))('ludilist-games.json (private data)', () => {
@@ -45,10 +45,11 @@ describe.skipIf(!existsSync(gamesFile))('ludilist-games.json (private data)', ()
     }
   });
 
-  it('lists each game once, named by its BGG id or by the key of the catalogue that created it', () => {
-    const ids = games.map((g) => g.bggId ?? `${g.catalogue?.slug}:${g.catalogue?.key}`);
+  it('lists each game once, named by exactly one of its BGG id, its Wikidata item or the key of the catalogue that created it', () => {
+    const ids = games.map((g) => g.bggId ?? g.wikidata ?? `${g.catalogue?.slug}:${g.catalogue?.key}`);
     expect(ids.length).toBe(new Set(ids).size);
-    expect(games.filter((g) => (g.bggId === undefined) === (g.catalogue === undefined)).map((g) => g.name)).toEqual([]);
+    expect(games.filter((g) => [g.bggId, g.wikidata, g.catalogue].filter((id) => id !== undefined).length !== 1).map((g) => g.name)).toEqual([]);
+    expect(games.filter((g) => g.wikidata !== undefined && !/^Q\d+$/.test(g.wikidata)).map((g) => g.name)).toEqual([]);
   });
 
   it.each(games.map((g) => [g.name, g] as const))('%s holds plausible facts', (_, game) => {
