@@ -14,8 +14,12 @@ type Db = NodePgDatabase<typeof schema>;
  * a game can bring only the facts Wikidata misses.
  */
 export type LudilistGame = {
-  /** The game's BGG id, or the key of the game a publisher catalogue created (`catalogue`): exactly one of the two. */
+  /**
+   * The game, named by exactly one of: its BGG id, its Wikidata item (for a game Wikidata knows without a BGG id), or
+   * the key of the game a publisher catalogue created (`catalogue`).
+   */
   bggId?: number;
+  wikidata?: string;
   catalogue?: { slug: string; key: string };
   name: string;
   frTitle?: string;
@@ -36,16 +40,18 @@ const named = (names: string[]) => names.map((name) => ({ name }));
 
 const catalogueSource = (g: LudilistGame): CatalogueSource | null => (g.catalogue ? `catalogue-${g.catalogue.slug}` : null);
 
-/** The game's id, as a source and an id in that source: its BGG id, or its catalogue key. */
+/** The game's id, as a source and an id in that source: its BGG id, its Wikidata item or its catalogue key. */
 function linkOf(g: LudilistGame): [SourceName, string] {
-  if ((g.bggId === undefined) === (g.catalogue === undefined)) throw new Error(`Ludilist game "${g.name}": give either a BGG id or a catalogue key`);
-  return g.catalogue ? [catalogueSource(g)!, g.catalogue.key] : ['bgg', String(g.bggId)];
+  if ([g.bggId, g.wikidata, g.catalogue].filter((id) => id !== undefined).length !== 1)
+    throw new Error(`Ludilist game "${g.name}": give exactly one of a BGG id, a Wikidata item or a catalogue key`);
+  if (g.catalogue) return [catalogueSource(g)!, g.catalogue.key];
+  return g.wikidata ? ['wikidata', g.wikidata] : ['bgg', String(g.bggId)];
 }
 
 /** A Ludilist game as a source record: its checked facts win over Wikidata, except its name, which only labels it. */
 export const toSourceGame = (g: LudilistGame): SourceGame => ({
   source: 'ludilist',
-  externalId: g.catalogue ? `${catalogueSource(g)}:${g.catalogue.key}` : String(g.bggId),
+  externalId: g.catalogue ? `${catalogueSource(g)}:${g.catalogue.key}` : (g.wikidata ?? String(g.bggId)),
   name: g.name,
   titles: g.frTitle ? { fr: g.frTitle } : {},
   yearPublished: g.year ?? null,
@@ -89,8 +95,9 @@ async function loadSeeded(db: Db) {
 /**
  * Loads the Ludilist games, their summaries and the term translations. Running it again is harmless: a game seeded
  * again with the same facts only moves its dates (`unchanged`), and its summary is written only when it differs.
- * A game tied to a catalogue key waits (`waiting`) until the catalogue has created that game: it never creates a bare
- * game of its own.
+ * A game named by a Wikidata item or a catalogue key waits (`waiting`) until the import or the catalogue has created
+ * that game: it never creates a bare game of its own. Two entries naming the same game by two of its ids stop the seed
+ * at the second one, whose facts would otherwise compete with the first's in the merge.
  */
 export async function seedLudilist(db: Db, ludilistGames: LudilistGame[], termNames: TermNames) {
   const seeded = await loadSeeded(db);
@@ -98,26 +105,32 @@ export async function seedLudilist(db: Db, ludilistGames: LudilistGame[], termNa
   let saved = 0;
   let notMerged = 0;
   let waiting = 0;
+  const entryOf = new Map<number, string>();
+  const claim = (gameId: number, g: LudilistGame) => {
+    const other = entryOf.get(gameId);
+    if (other !== undefined) throw new Error(`Ludilist games "${other}" and "${g.name}" name the same game: keep one entry`);
+    entryOf.set(gameId, g.name);
+  };
   for (const g of ludilistGames) {
     const [source, id] = linkOf(g);
     const record = toSourceGame(g);
     const stored = seeded.get(record.externalId);
     let gameId: number;
     if (stored && isUnchanged(stored.payload, record)) {
+      claim(stored.gameId, g);
       touched.push(record.externalId);
       gameId = stored.gameId;
     } else {
-      if (g.catalogue) {
-        const [created] = await db
-          .select({ gameId: gameIdentifiers.gameId })
-          .from(gameIdentifiers)
-          .where(and(eq(gameIdentifiers.source, source), eq(gameIdentifiers.externalId, id)))
-          .limit(1);
-        if (!created) {
-          waiting++;
-          continue;
-        }
+      const [known] = await db
+        .select({ gameId: gameIdentifiers.gameId })
+        .from(gameIdentifiers)
+        .where(and(eq(gameIdentifiers.source, source), eq(gameIdentifiers.externalId, id)))
+        .limit(1);
+      if (!known && source !== 'bgg') {
+        waiting++;
+        continue;
       }
+      if (known) claim(known.gameId, g);
       const merged = await saveSourceGame(db, record);
       if (merged === null) {
         notMerged++;
