@@ -144,7 +144,7 @@ export const fr = {
   'game.bggRating': 'Note BoardGameGeek',
   'game.bggOutOf': '{average} / 10',
   'game.bggVotes': '{count} votes',
-  'game.bggRank': '{rank}ᵉ au classement',
+  'game.bggRank': '{rank} au classement',
   'game.field.name': 'Nom',
   'game.field.baseGame': 'Jeu de base',
   'game.field.title': 'Titre traduit',

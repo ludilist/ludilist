@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, paths, preferredLocale, sectionFromSegment, t } from '../src/i18n';
+import { formatDate, formatRank, paths, preferredLocale, sectionFromSegment, t } from '../src/i18n';
 import { slugify } from '../src/lib/format';
 import { sortContentForLocale } from '../src/lib/games';
 
@@ -27,6 +27,13 @@ describe('i18n', () => {
     expect(formatDate('fr', new Date('2026-12-01'))).toBe('1er décembre 2026');
     expect(formatDate('fr', new Date('2026-12-02'))).toBe('2 décembre 2026');
     expect(formatDate('en', new Date('2026-12-01'))).toBe('December 1, 2026');
+  });
+
+  it('should write a rank as an ordinal in French, 1ᵉʳ then 2ᵉ', () => {
+    expect(formatRank('fr', 1)).toBe('1ᵉʳ');
+    expect(formatRank('fr', 2)).toBe('2ᵉ');
+    expect(formatRank('fr', 1234)).toBe('1\u202f234ᵉ');
+    expect(formatRank('en', 1234)).toBe('1,234');
   });
 
   it('fills message variables', () => {

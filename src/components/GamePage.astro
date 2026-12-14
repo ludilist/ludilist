@@ -6,7 +6,7 @@ import GameImages from './GameImages.astro';
 import Legend from './Legend.astro';
 import Track from './Track.astro';
 import Base from '../layouts/Base.astro';
-import { formatDate, formatNumber, locales, paths, t, type Locale, type MessageKey } from '../i18n';
+import { formatDate, formatNumber, formatRank, locales, paths, t, type Locale, type MessageKey } from '../i18n';
 import { formatAge, formatDuration, formatPlayers, summaryParagraphs } from '../lib/format';
 import { isIndexable, type Game } from '../lib/games';
 import { gallery, imageCaption, STICKER_SIZES } from '../lib/gallery';
@@ -90,7 +90,7 @@ const bggFigures = bgg
   ? [
       ...(bgg.average !== null ? [t(locale, 'game.bggOutOf', { average: formatNumber(locale, bgg.average, 1) })] : []),
       ...(bgg.usersRated !== null ? [t(locale, 'game.bggVotes', { count: formatNumber(locale, bgg.usersRated) })] : []),
-      ...(bgg.rank !== null ? [t(locale, 'game.bggRank', { rank: formatNumber(locale, bgg.rank) })] : []),
+      ...(bgg.rank !== null ? [t(locale, 'game.bggRank', { rank: formatRank(locale, bgg.rank) })] : []),
     ]
   : [];
 // The game's page in each public source it was taken from.

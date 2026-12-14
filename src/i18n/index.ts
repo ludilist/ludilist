@@ -22,3 +22,10 @@ export function formatDate(locale: Locale, date: Date): string {
 export function formatNumber(locale: Locale, n: number, digits = 0): string {
   return new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
 }
+
+/** A rank as written in the reader's language: French uses an ordinal (1ᵉʳ, 2ᵉ), English a plain number after "#". */
+export function formatRank(locale: Locale, rank: number): string {
+  const n = formatNumber(locale, rank);
+  if (locale !== 'fr') return n;
+  return rank === 1 ? `${n}ᵉʳ` : `${n}ᵉ`;
+}
