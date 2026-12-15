@@ -11,7 +11,7 @@ import { formatAge, formatDuration, formatPlayers, summaryParagraphs } from '../
 import { isIndexable, type Game } from '../lib/games';
 import { gallery, imageCaption, STICKER_SIZES } from '../lib/gallery';
 import { gameMetaDescription, imageJsonLd } from '../lib/seo';
-import { isCatalogue } from '../lib/sources';
+import { isCatalogue, isPublisherSite } from '../lib/sources';
 import { ageTrack, playersTrack, playtimeTrack } from '../lib/tracks';
 
 interface Props {
@@ -27,8 +27,8 @@ const duration = formatDuration(locale, game.minPlaytime, game.maxPlaytime);
 const age = formatAge(locale, game.minAge);
 
 const sourceOf = (field: string) => game.sources.find((s) => s.fields.includes(field)) ?? null;
-// The publisher's own visuals when it gave some, else the one image a public source has.
-const publisherImages = gallery(game.editions);
+// The publisher's own visuals when there are some, else the one image a public source has.
+const publisherImages = gallery(game.editions, game.images);
 const images: { src: string; srcset?: string; width: number; height: number; caption: string | null }[] =
   publisherImages.length > 0
     ? publisherImages.map((img) => ({
@@ -83,7 +83,9 @@ const cited = game.sources.map((source) => ({
 const sourceNote = (source: (typeof game.sources)[number]) =>
   isCatalogue(source.source)
     ? t(locale, 'game.sourceNote.catalogue', { date: formatDate(locale, new Date(source.receivedAt!)) })
-    : t(locale, `game.sourceNote.${source.source}`);
+    : isPublisherSite(source.source)
+      ? t(locale, 'game.sourceNote.site', { date: formatDate(locale, new Date(source.receivedAt!)) })
+      : t(locale, `game.sourceNote.${source.source}`);
 // BGG's own figures, as BGG shows them (the average to one decimal), always with a link to the game's BGG page.
 const bgg = game.bggRating;
 const bggFigures = bgg

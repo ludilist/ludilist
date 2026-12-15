@@ -150,6 +150,7 @@ export async function mergeGame(tx: Tx, gameId: number) {
     .set({
       ...facts,
       baseGameId: await baseGameOf(tx, expansionOf, merged.provenance.baseGame, gameId),
+      images: merged.images ?? [],
       provenance: merged.provenance,
       updatedAt: now,
       mergeHash,

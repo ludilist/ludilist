@@ -22,6 +22,8 @@ export const games = pgTable(
     thumbnailUrl: text('thumbnail_url'),
     /** Author and license of the image, shown under it (Wikimedia Commons images only). */
     imageCredit: jsonb('image_credit').$type<ImageCredit>(),
+    /** The publisher's visuals of the game read on its website, hosted by Ludilist; empty when its editions have their own. */
+    images: jsonb('images').$type<EditionImage[]>().notNull().default([]),
     /** Number of Wikimedia pages about the game (Wikidata sitelinks): orders lists in place of a rank. */
     notability: integer('notability'),
     /** The game this one expands (Wikidata P8646, or a publisher catalogue's `expansion` line); null for a game. */

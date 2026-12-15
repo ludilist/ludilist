@@ -285,4 +285,40 @@ describe('mergeRecords', () => {
     expect(mergeRecords([wikidata, withImage]).provenance.image).toBe('catalogue-exemple');
     expect(mergeRecords([wikidata, record({ source: 'catalogue-exemple', externalId: 'Q1' })]).facts.imageUrl).toBe('https://upload.wikimedia.org/box.jpg');
   });
+
+  describe("images read on a publisher's website", () => {
+    const image = (tag: 'box-3d' | 'contents') => ({
+      tag,
+      url: `https://images.example/${tag}.webp`,
+      mediumUrl: `https://images.example/${tag}-640.webp`,
+      thumbnailUrl: `https://images.example/${tag}-thumb.webp`,
+      width: 1200,
+      height: 900,
+    });
+    const images = [image('box-3d'), image('contents')];
+    const wikidata = record({ source: 'wikidata', name: 'Exemple', imageUrl: 'https://upload.wikimedia.org/box.jpg' });
+    const site = record({ source: 'site-exemple', name: 'EXEMPLE (site)', imageUrl: images[0]!.url, images });
+
+    it('should come before the images of Wikipedia and Commons', () => {
+      const merged = mergeRecords([wikidata, site]);
+      expect(merged.provenance.image).toBe('site-exemple');
+      expect(merged.facts.imageUrl).toBe('https://images.example/box-3d.webp');
+      expect(merged.images).toEqual(images);
+    });
+
+    it('should come after the images of a catalogue', () => {
+      const merged = mergeRecords([wikidata, site, record({ source: 'catalogue-exemple', imageUrl: 'https://images.example/front.webp' })]);
+      expect(merged.provenance.image).toBe('catalogue-exemple');
+      expect(merged.images).toBeUndefined();
+    });
+
+    it('should be all that the website gives', () => {
+      for (const other of ['wikidata', 'wikipedia-fr', 'catalogue-exemple'] as const)
+        expect(mergeRecords([site, record({ source: other, name: 'Exemple' })]).provenance.name).toBe(other);
+    });
+
+    it('should leave the merge of every other game as it was, so that its last change does not move', () => {
+      expect('images' in mergeRecords([wikidata])).toBe(false);
+    });
+  });
 });

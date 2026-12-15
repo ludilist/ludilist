@@ -130,6 +130,7 @@ export const fr = {
   'game.imageTag.box-3d': 'Boîte en 3D',
   'game.imageTag.contents': 'Contenu',
   'game.imageTag.in-play': 'En jeu',
+  'game.currentEdition': 'édition actuelle',
   'game.imagePublisher': '© {name}',
   'game.noImage': 'Pas encore d’image pour ce jeu.',
   'game.legend': 'Lire les cases',
@@ -156,6 +157,7 @@ export const fr = {
   'game.sourceNote.wikipedia-en': 'Faits seulement ; le texte de l’article n’est pas repris.',
   'game.sourceNote.wikipedia-fr': 'Faits seulement ; le texte de l’article n’est pas repris.',
   'game.sourceNote.catalogue': 'Catalogue transmis par l’éditeur le {date}.',
+  'game.sourceNote.site': 'Images du site de l’éditeur, lues le {date}.',
   'game.sourceNote.ludilist': 'Résumés et traductions sous licence CC BY-SA 4.0.',
   'game.recordedOn': 'Relevé du {date}',
   'game.metaDescription': '{name} : {facts}. Auteurs, éditeurs et liens utiles.',
@@ -175,7 +177,7 @@ export const fr = {
     'Quand les autres sources n’ont pas une donnée, elle vient de l’encadré de l’article du jeu dans Wikipédia en allemand, en anglais ou en français (année, joueurs, durée, âge, auteurs, illustrateurs, éditeurs, mécaniques, catégories). La fiche cite alors cet article et y renvoie. Seuls les faits sont repris, jamais le texte.',
   'sources.commons.heading': 'Wikipédia et Wikimedia Commons',
   'sources.commons.beforeLink':
-    'Quand un éditeur nous a confié ses images, avec son accord, elles passent en premier (face et dos de la boîte, contenu, partie en cours) et sont créditées à son nom. Sinon, la boîte d’un jeu vient de son article de Wikipédia en anglais ; ses droits restent à son éditeur ou à son illustrateur. Les autres images viennent de',
+    'Les images d’un éditeur viennent de lui : fichiers qu’il nous a confiés, ou page du jeu sur son site. Elles passent en premier et sont créditées à son nom, avec un lien vers cette page. Sinon, la boîte d’un jeu vient de son article de Wikipédia en anglais ; ses droits restent à son éditeur ou à son illustrateur. Les autres images viennent de',
   'sources.commons.afterLink':
     ', la médiathèque libre de Wikipédia. Chacune garde sa licence : son auteur, sa licence et un lien vers sa page sont indiqués sous l’image.',
   'sources.bgg.heading': 'BoardGameGeek',

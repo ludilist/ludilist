@@ -4,17 +4,22 @@ import type { Wiki } from './wikipedia/infobox';
 /** A publisher's own catalogue, loaded by a private connector: one source per publisher. */
 export type CatalogueSource = `catalogue-${string}`;
 
+/** A publisher's own website, read for its games' images only by a private connector: one source per publisher. */
+export type SiteSource = `site-${string}`;
+
 /**
  * Where a game record comes from. `ludilist` holds the facts Ludilist checked by hand against publishers
  * (`ludilist-games.json` in the private data), `bgg` BoardGameGeek's game (loaded by a private connector),
- * `wikipedia-*` the infobox of the game's article in that language, and `catalogue-*` the file a publisher sent.
+ * `wikipedia-*` the infobox of the game's article in that language, `catalogue-*` the file a publisher sent, and
+ * `site-*` the images on a publisher's website.
  */
-export type DataSource = 'wikidata' | 'ludilist' | 'bgg' | CatalogueSource | `wikipedia-${Wiki}`;
+export type DataSource = 'wikidata' | 'ludilist' | 'bgg' | CatalogueSource | SiteSource | `wikipedia-${Wiki}`;
 
 /** A namespace of game ids: the BGG id names a game in `bgg`, also when Wikidata gives it. */
 export type SourceName = DataSource;
 
 export const isCatalogue = (source: string): source is CatalogueSource => source.startsWith('catalogue-');
+export const isPublisherSite = (source: string): source is SiteSource => source.startsWith('site-');
 
 /**
  * Highest priority first: for each field, the merged game takes the value of the first source that has one.
@@ -25,7 +30,7 @@ const SOURCE_PRIORITY = ['ludilist', 'bgg', 'wikidata', 'catalogue', 'wikipedia-
 
 /**
  * What is printed on the box, and the box itself: the publisher's catalogue wins over every other source for these fact
- * groups (its image is the publisher's own visual, given with its consent).
+ * groups (its image is the publisher's own visual).
  */
 const CATALOGUE_FIRST: ReadonlySet<string> = new Set(['players', 'playtime', 'minAge', 'image']);
 
@@ -33,6 +38,8 @@ const CATALOGUE_FIRST: ReadonlySet<string> = new Set(['players', 'playtime', 'mi
 export function sourceRank(source: DataSource, field?: string): number {
   // A Ludilist entry's name only labels it in the file: the game's name comes from the other sources.
   if (source === 'ludilist' && field === 'name') return SOURCE_PRIORITY.length;
+  // A publisher's website only gives images: after its catalogue's, before every other source's.
+  if (isPublisherSite(source)) return field === 'image' ? -0.5 : SOURCE_PRIORITY.length + 1;
   if (!isCatalogue(source)) return SOURCE_PRIORITY.indexOf(source);
   return field !== undefined && CATALOGUE_FIRST.has(field) ? -1 : SOURCE_PRIORITY.indexOf('catalogue');
 }
@@ -98,8 +105,17 @@ export type ImageCredit =
 export const IMAGE_TAGS = ['box-front', 'box-back', 'box-3d', 'contents', 'in-play'] as const;
 export type ImageTag = (typeof IMAGE_TAGS)[number];
 
-/** One of an edition's images, hosted by Ludilist: a WebP at most 1200 px wide, its 640 px copy for phones and its 160 px thumbnail. */
-export type EditionImage = { tag: ImageTag; url: string; mediumUrl: string; thumbnailUrl: string; width: number; height: number };
+/** One of an edition's or a game's images, hosted by Ludilist: a WebP at most 1200 px wide, its 640 px copy for phones and its 160 px thumbnail. */
+export type EditionImage = {
+  tag: ImageTag;
+  url: string;
+  mediumUrl: string;
+  thumbnailUrl: string;
+  width: number;
+  height: number;
+  /** The box shown is known to be the publisher's current one, not the edition the game's year refers to. */
+  otherEdition?: true;
+};
 
 /** A box format other than the standard one; null on an edition means the standard box. */
 export type EditionFormat = 'mini' | 'giant' | 'xl' | 'deluxe' | 'travel';
@@ -162,4 +178,8 @@ export type SourceGame = {
   expansionOf?: string;
   /** The game's own page on this source's website, when it is not built from `externalId` (a publisher catalogue's). */
   url?: string;
+  /** The publisher's visuals of the game itself, when the source does not tell its editions apart (a publisher's website). */
+  images?: EditionImage[];
+  /** The publisher whose website gave the images, and the day it was read (`YYYY-MM-DD`). */
+  publisherSite?: { name: string; readAt: string };
 };

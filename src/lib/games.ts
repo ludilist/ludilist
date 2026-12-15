@@ -21,7 +21,17 @@ import {
 } from './db/schema';
 import type { Filters } from './filters';
 import { normalizeEan } from './ean';
-import { byPriority, isCatalogue, PUBLIC_SOURCES, type EditionFormat, type EditionImage, type DataSource, type SourceName } from './sources';
+import {
+  byPriority,
+  isCatalogue,
+  isPublisherSite,
+  PUBLIC_SOURCES,
+  type EditionFormat,
+  type EditionImage,
+  type DataSource,
+  type SourceGame,
+  type SourceName,
+} from './sources';
 import { PLAYER_STEPS } from './tracks';
 
 export const PAGE_SIZE = 48;
@@ -198,7 +208,7 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
             from ${contentLinks} cl where cl.game_id = ${games.id}`,
       ),
       identifiers: jsonList<Identifier>(
-        sql`select json_agg(json_build_object('source', gi.source, 'externalId', gi.external_id, 'url', sr.payload->>'url',
+        sql`select json_agg(json_build_object('source', gi.source, 'externalId', gi.external_id, 'url', sr.payload->>'url', 'publisherSite', sr.payload->'publisherSite',
               'catalogue', case when c.slug is null then null
                 else json_build_object('name', c.name, 'website', c.website, 'receivedAt', c.received_at) end))
             from ${gameIdentifiers} gi
@@ -303,20 +313,21 @@ export function sortContentForLocale<T extends { locale: string; kind: ContentKi
   );
 }
 
-/** A game's id in a source; for a catalogue, the publisher who sent it (table `catalogues`). */
+/** A game's id in a source; for a catalogue, the publisher who sent it (table `catalogues`); for a publisher's website, its name and the day it was read. */
 type Identifier = {
   source: SourceName;
   externalId: string;
   url: string | null;
   catalogue: { name: string; website: string; receivedAt: string } | null;
+  publisherSite: SourceGame['publisherSite'] | null;
 };
 
-/** `gameUrl`: the game's own page on a publisher's website, when its catalogue gives it. */
+/** `receivedAt`: the day a catalogue was sent, or a publisher's website read. `gameUrl`: the game's own page on that website, when known. */
 type CitedSource = { source: DataSource; name: string; url: string | null; fields: string[]; receivedAt?: string; gameUrl?: string };
 
 /**
  * Sources of the shown values, in priority order, each with the fields it supplied; public ones link to the game's page
- * there, a publisher catalogue to the game's page on the publisher's website, else to the website.
+ * there, a publisher (its catalogue or its website) to the game's page on its website, else to the website.
  */
 function citedSources(provenance: Record<string, DataSource>, identifiers: Identifier[]): CitedSource[] {
   return byPriority([...new Set(Object.values(provenance))], (source) => source).flatMap((source): CitedSource[] => {
@@ -327,6 +338,12 @@ function citedSources(provenance: Record<string, DataSource>, identifiers: Ident
       const info = id?.catalogue;
       const gameUrl = id?.url ?? undefined;
       return info ? [{ source, name: info.name, url: gameUrl ?? info.website, fields, receivedAt: info.receivedAt, gameUrl }] : [];
+    }
+    if (isPublisherSite(source)) {
+      const id = identifiers.find((i) => i.source === source);
+      return id?.publisherSite && id.url
+        ? [{ source, name: id.publisherSite.name, url: id.url, fields, receivedAt: id.publisherSite.readAt, gameUrl: id.url }]
+        : [];
     }
     const id = identifiers.find((i) => i.source === source);
     return id ? [{ source, name: PUBLIC_SOURCES[source].name, url: PUBLIC_SOURCES[source].url(id.externalId), fields }] : [];
