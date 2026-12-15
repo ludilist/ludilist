@@ -261,3 +261,21 @@ test.describe('former address', () => {
     expect(response.headers().location).toContain('/fr/jeux/journey-test-myths');
   });
 });
+
+test.describe('header on narrow phones', () => {
+  for (const width of [320, 360]) {
+    for (const locale of ['fr', 'en'] as const) {
+      test(`should keep the logo and the menu on one line at ${width} px in ${locale}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/${locale}`);
+        await page.evaluate(() => document.fonts.ready);
+        const header = page.getByRole('banner');
+        const logo = (await header.getByRole('link', { name: 'Ludilist' }).boundingBox())!;
+        const menu = (await header.getByRole('navigation').boundingBox())!;
+        expect(logo.height).toBeLessThan(40);
+        expect(menu.y).toBeLessThan(logo.y + logo.height);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      });
+    }
+  }
+});

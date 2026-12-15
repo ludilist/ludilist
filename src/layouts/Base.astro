@@ -58,9 +58,9 @@ const updatedOn = updatedAt && formatDate(locale, updatedAt);
   <body class="bg-bench font-sans text-[1.0625rem] leading-[1.55] text-ink antialiased lg:text-lg">
     <a href="#contenu" class="control tag sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10">{t(locale, 'nav.skipToContent')}</a>
     <div class="mx-auto flex min-h-screen max-w-[77.5rem] flex-col border-x border-ink">
-      <header class="flex items-center justify-between gap-3 border-b border-ink px-4 py-2 lg:px-8 lg:py-3">
-        <a href={paths.home(locale)} class="display text-[2rem] no-underline lg:text-[2.5rem]">Ludilist</a>
-        <nav class="tag flex items-center" aria-label={t(locale, 'nav.main')}>
+      <header class="flex flex-wrap items-center justify-between gap-x-3 max-[23.5rem]:gap-x-2 border-b border-ink px-4 py-2 lg:px-8 lg:py-3">
+        <a href={paths.home(locale)} class="display text-[2rem] whitespace-nowrap no-underline max-[22rem]:text-[1.5rem] lg:text-[2.5rem]">Ludilist</a>
+        <nav class="tag flex items-center max-[23.5rem]:tracking-[0.04em]" aria-label={t(locale, 'nav.main')}>
           <a href={paths.games(locale)} class={navLink}>{t(locale, 'nav.games')}</a>
           <a href={paths.sources(locale)} class={navLink}>{t(locale, 'nav.sources')}</a>
           <ul class="ml-1 flex items-center" aria-label={t(locale, 'nav.language')}>
