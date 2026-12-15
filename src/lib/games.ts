@@ -379,7 +379,8 @@ export async function listGameSlugs(db: Db, limit: number, offset: number) {
         page.map((g) => g.id),
       ),
     );
-  return page.map((g) => ({ slugs: slugsByLocale(rows.filter((r) => r.gameId === g.id)), changedAt: g.changedAt }));
+  const byGame = Map.groupBy(rows, (r) => r.gameId);
+  return page.map((g) => ({ slugs: slugsByLocale(byGame.get(g.id)!), changedAt: g.changedAt }));
 }
 
 /** When the sources were last read: each import rewrites the fetch date of every record it reads. Null before the first import. */
