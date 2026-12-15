@@ -1,5 +1,5 @@
 import { locales, type Locale } from '../../src/i18n/locales';
-import { byPriority, type DataSource, type NamedRef, type SourceEdition, type SourceGame, type SourceRating } from '../../src/lib/sources';
+import { byPriority, type DataSource, type EditionImage, type NamedRef, type SourceEdition, type SourceGame, type SourceRating } from '../../src/lib/sources';
 
 /** Fields taken together from one source, so a range never mixes two sources. */
 const FACT_GROUPS = {
@@ -29,6 +29,8 @@ export type MergedGame = {
   eans: string[];
   /** Every box of the game, one per edition key, each described by the highest-priority source that lists it. */
   editions: (SourceEdition & { source: DataSource })[];
+  /** The images of the game itself, from the source of its image; absent when that source has none. */
+  images?: EditionImage[];
 };
 
 /** The game as shown on the site, rebuilt from all its source records: the order they arrived in does not matter. */
@@ -37,11 +39,13 @@ export function mergeRecords(records: SourceGame[]): MergedGame {
   const provenance: Record<string, DataSource> = {};
 
   const facts = {} as Record<Fact, unknown>;
+  let images: EditionImage[] | undefined;
   for (const [group, fields] of Object.entries(FACT_GROUPS)) {
     const rankedForGroup = byPriority(records, (r) => r.source, group);
     const from = rankedForGroup.find((r) => fields.some((f) => r[f] != null)) ?? rankedForGroup[0]!;
     for (const f of fields) facts[f] = from[f];
     if (fields.some((f) => from[f] != null)) provenance[group] = from.source;
+    if (group === 'image') images = from.images;
   }
 
   const lists = {} as Record<List, NamedRef[]>;
@@ -80,5 +84,7 @@ export function mergeRecords(records: SourceGame[]): MergedGame {
     ratings,
     eans,
     editions: [...editions.values()].sort((a, b) => a.editionKey.localeCompare(b.editionKey)),
+    // Left out rather than empty: the fingerprint of games without such images must not change.
+    ...(images && { images }),
   };
 }

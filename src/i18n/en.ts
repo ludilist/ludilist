@@ -131,6 +131,7 @@ export const en: Dictionary = {
   'game.imageTag.box-3d': 'Box 3D',
   'game.imageTag.contents': 'Contents',
   'game.imageTag.in-play': 'In play',
+  'game.currentEdition': 'current edition',
   'game.imagePublisher': '© {name}',
   'game.noImage': 'No image for this game yet.',
   'game.legend': 'Reading the boxes',
@@ -157,6 +158,7 @@ export const en: Dictionary = {
   'game.sourceNote.wikipedia-en': 'Facts only; the article’s text is not copied.',
   'game.sourceNote.wikipedia-fr': 'Facts only; the article’s text is not copied.',
   'game.sourceNote.catalogue': 'Catalogue sent by the publisher on {date}.',
+  'game.sourceNote.site': 'Images from the publisher’s website, read on {date}.',
   'game.sourceNote.ludilist': 'Summaries and translations under CC BY-SA 4.0.',
   'game.recordedOn': 'Recorded on {date}',
   'game.metaDescription': '{name}: {facts}. Designers, publishers and useful links.',
@@ -176,7 +178,7 @@ export const en: Dictionary = {
     'A value missing from the other sources comes from the infobox of the game’s article in the German, English or French Wikipedia (year, players, play time, age, designers, artists, publishers, mechanics, categories). The game page then cites that article and links to it. Only facts are taken, never the text.',
   'sources.commons.heading': 'Wikipedia and Wikimedia Commons',
   'sources.commons.beforeLink':
-    'When a publisher gave us its images, with its consent, they come first (box front and back, contents, game in play) and are credited to it. Otherwise a game’s box comes from its English Wikipedia article; its rights stay with its publisher or illustrator. Other images come from',
+    'A publisher’s images come from the publisher: files it gave us, or the game’s page on its website. They are shown first and credited to it, with a link to that page. Otherwise a game’s box comes from its English Wikipedia article; its rights stay with its publisher or illustrator. Other images come from',
   'sources.commons.afterLink':
     ', the free media library behind Wikipedia. Each keeps its license: its author, license and a link to its page are shown under the image.',
   'sources.bgg.heading': 'BoardGameGeek',

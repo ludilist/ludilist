@@ -98,3 +98,22 @@ describe('imageCaption', () => {
     expect(imageCaption(german!, 'fr')).toBe('Face de la boîte · allemand');
   });
 });
+
+describe("gallery of a game whose images come from a publisher's website", () => {
+  const own = [image('contents', 'contents'), image('box-3d', 'box')];
+
+  it("should show the game's own images in tag order when no edition has any", () => {
+    for (const editions of [[], [edition('1', { images: [] })]]) expect(gallery(editions, own).map((i) => i.tag)).toEqual(['box-3d', 'contents']);
+  });
+
+  it("should show the editions' images alone when they have some", () => {
+    expect(gallery([edition('1')], own).map((i) => i.tag)).toEqual(['box-front']);
+  });
+
+  it("should say when the box is the publisher's current one, not the game's first edition", () => {
+    const [box, contents] = gallery([], [{ ...image('box-front', 'box'), otherEdition: true }, image('contents', 'contents')]);
+    expect(imageCaption(box!, 'fr')).toBe('Face de la boîte · édition actuelle');
+    expect(imageCaption(box!, 'en')).toBe('Box front · current edition');
+    expect(imageCaption(contents!, 'fr')).toBe('Contenu');
+  });
+});

@@ -42,7 +42,10 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
     let pool: Conn['pool'];
     ({ db, pool, close } = openDb());
     counter = countingDb(pool);
-    await db.insert(catalogues).values({ slug: 'games-test', ...cataloguePublisher }).onConflictDoNothing();
+    await db
+      .insert(catalogues)
+      .values({ slug: 'games-test', ...cataloguePublisher })
+      .onConflictDoNothing();
     const [second, first] = await db
       .insert(games)
       .values([
@@ -231,7 +234,9 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
     });
 
     it("should give BGG's rating, votes and rank with the game's BGG page, and none without a BGG rating", async () => {
-      await db.insert(gameRatings).values({ gameId: testGameIds[1]!, source: 'bgg', rank: 42, average: 7.61, bayesAverage: 7.4, usersRated: 6062, weight: 3.1 });
+      await db
+        .insert(gameRatings)
+        .values({ gameId: testGameIds[1]!, source: 'bgg', rank: 42, average: 7.61, bayesAverage: 7.4, usersRated: 6062, weight: 3.1 });
       expect((await getGame(db, 'fr', 'premier-du-test'))?.bggRating).toEqual({
         rank: 42,
         average: 7.61,
@@ -277,6 +282,43 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
           gameUrl: 'https://www.editions-exemple.example/jeu/premier-du-test',
         },
       ]);
+    });
+
+    it("should cite a publisher's website for its images, with the day it was read", async () => {
+      const gameId = testGameIds[1]!;
+      const site = { source: 'site-games-test' as const, externalId: '992000002' };
+      const url = 'https://www.editions-exemple.example/jeu/premier-du-test';
+      const [before] = await db.select({ provenance: games.provenance }).from(games).where(eq(games.id, gameId));
+      const image = {
+        tag: 'box-3d' as const,
+        url: 'https://images.example/a.webp',
+        mediumUrl: 'https://images.example/a-640.webp',
+        thumbnailUrl: 'https://images.example/a-thumb.webp',
+        width: 1200,
+        height: 900,
+      };
+      await db.insert(gameIdentifiers).values({ gameId, ...site });
+      await db.insert(sourceRecords).values({ ...site, payload: { url, publisherSite: { name: 'Éditions Exemple', readAt: '2026-12-15' } } as SourceGame });
+      await db
+        .update(games)
+        .set({ images: [image], provenance: { ...before!.provenance, image: site.source } })
+        .where(eq(games.id, gameId));
+      try {
+        const game = await getGame(db, 'fr', 'premier-du-test');
+        expect(game?.images).toEqual([image]);
+        expect(game?.sources.find((s) => s.source === site.source)).toEqual({
+          source: site.source,
+          name: 'Éditions Exemple',
+          url,
+          fields: ['image'],
+          receivedAt: '2026-12-15',
+          gameUrl: url,
+        });
+      } finally {
+        await db.update(games).set({ images: [], provenance: before!.provenance }).where(eq(games.id, gameId));
+        await db.delete(gameIdentifiers).where(eq(gameIdentifiers.source, site.source));
+        await db.delete(sourceRecords).where(eq(sourceRecords.source, site.source));
+      }
     });
 
     it('should list an edition without a barcode, after an edition with one released the same day', async () => {

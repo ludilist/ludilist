@@ -70,6 +70,27 @@ describe.skipIf(!process.env.DATABASE_URL)('saveSourceGame (real database)', () 
   });
   afterAll(() => close());
 
+  it("should keep the images of a publisher's website on the game of their BGG id, and drop them with the record's", async () => {
+    const image = {
+      tag: 'box-3d' as const,
+      url: 'https://images.example/a.webp',
+      mediumUrl: 'https://images.example/a-640.webp',
+      thumbnailUrl: 'https://images.example/a-thumb.webp',
+      width: 1200,
+      height: 900,
+    };
+    const imagesOf = async (gameId: number) => (await db.select({ images: games.images }).from(games).where(eq(games.id, gameId)))[0]!.images;
+    const gameId = (await saveSourceGame(db, record({ source: 'bgg', externalId: id(40) })))!;
+    expect(await imagesOf(gameId)).toEqual([]);
+
+    const site = record({ source: 'site-upsert-test', externalId: id(40), rating: null, crossIds: { bgg: id(40) }, imageUrl: image.url, images: [image] });
+    expect(await saveSourceGame(db, site)).toBe(gameId);
+    expect(await imagesOf(gameId)).toEqual([image]);
+
+    await saveSourceGame(db, { ...site, imageUrl: null, images: undefined });
+    expect(await imagesOf(gameId)).toEqual([]);
+  });
+
   describe('date of the last change', () => {
     const changedAt = async (gameId: number) => (await db.select({ changedAt: games.changedAt }).from(games).where(eq(games.id, gameId)))[0]!.changedAt;
     const mergeAgain = (gameId: number) => db.transaction((tx) => mergeGame(tx, gameId));
@@ -495,13 +516,43 @@ describe.skipIf(!process.env.DATABASE_URL)('saveSourceGame (real database)', () 
         }),
       );
       expect(await editionsOf(gameId!)).toEqual([
-        { editionKey: '9930000000010', ean: '9930000000010', source: 'wikidata', languages: ['de', 'en'], format: null, released: null, boxHeight: null, contents: [] },
-        { editionKey: '9930000000027', ean: '9930000000027', source: 'wikidata', languages: ['fr'], format: 'mini', released: '2024-03-01', boxHeight: 150, contents: ['66 cartes'] },
+        {
+          editionKey: '9930000000010',
+          ean: '9930000000010',
+          source: 'wikidata',
+          languages: ['de', 'en'],
+          format: null,
+          released: null,
+          boxHeight: null,
+          contents: [],
+        },
+        {
+          editionKey: '9930000000027',
+          ean: '9930000000027',
+          source: 'wikidata',
+          languages: ['fr'],
+          format: 'mini',
+          released: '2024-03-01',
+          boxHeight: 150,
+          contents: ['66 cartes'],
+        },
       ]);
 
-      await saveSourceGame(db, record({ source: 'wikidata', editions: [{ editionKey: '9930000000010', ean: '9930000000010', title: 'Upsert Test', languages: ['de'] }] }));
+      await saveSourceGame(
+        db,
+        record({ source: 'wikidata', editions: [{ editionKey: '9930000000010', ean: '9930000000010', title: 'Upsert Test', languages: ['de'] }] }),
+      );
       expect(await editionsOf(gameId!)).toEqual([
-        { editionKey: '9930000000010', ean: '9930000000010', source: 'wikidata', languages: ['de'], format: null, released: null, boxHeight: null, contents: [] },
+        {
+          editionKey: '9930000000010',
+          ean: '9930000000010',
+          source: 'wikidata',
+          languages: ['de'],
+          format: null,
+          released: null,
+          boxHeight: null,
+          contents: [],
+        },
       ]);
     });
 

@@ -148,6 +148,13 @@
       "when": 1796913167957,
       "tag": "0020_edition_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797331454714,
+      "tag": "0021_game_images",
+      "breakpoints": true
     }
   ]
 }
