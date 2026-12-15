@@ -28,6 +28,8 @@ export const games = pgTable(
     notability: integer('notability'),
     /** The game this one expands (Wikidata P8646, or a publisher catalogue's `expansion` line); null for a game. */
     baseGameId: integer('base_game_id').references((): AnyPgColumn => games.id, { onDelete: 'set null' }),
+    /** The page of the series this game is a box of (`scripts/lib/series.ts`), set by hand, never by a source; null for the others. */
+    seriesId: integer('series_id').references((): AnyPgColumn => games.id, { onDelete: 'set null' }),
     /** Source of each merged field: fact group (`players`, `image`…), list (`designers`…) or `title.<locale>`. */
     provenance: jsonb('provenance').$type<Record<string, DataSource>>().notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -38,7 +40,7 @@ export const games = pgTable(
     /** Fingerprint of the last merge, to tell a change from the same result merged again; null until the first merge that records it. */
     mergeHash: text('merge_hash'),
   },
-  (t) => [index('games_base_game_id_idx').on(t.baseGameId)],
+  (t) => [index('games_base_game_id_idx').on(t.baseGameId), index('games_series_id_idx').on(t.seriesId)],
 );
 
 /** One game as described by one source, normalized; kept so that the merge can run again without calling the source. */
