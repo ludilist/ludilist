@@ -10,14 +10,27 @@ import { log } from './log';
 import { mergeRecords, type MergedGame } from './merge';
 import { upsertPublisher } from './publishers';
 
-const { games, gameEans, gameEditions, gameIdentifiers, gamePeople, gamePublishers, gameRatings, gameTerms, gameTranslations, people, sourceRecords, terms } =
-  schema;
+const {
+  games,
+  gameEans,
+  gameEditions,
+  gameIdentifiers,
+  gamePeople,
+  gamePublishers,
+  gameRatings,
+  gameSlugs,
+  gameTerms,
+  gameTranslations,
+  people,
+  sourceRecords,
+  terms,
+} = schema;
 type Db = NodePgDatabase<typeof schema>;
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 type Facts = MergedGame['facts'];
 type TermKind = (typeof terms.$inferSelect)['kind'];
 
-/** Picks a free slug in a language: the title, then title and year, then title and Ludilist id. */
+/** Picks a slug no game has or had in a language: the title, then title and year, then title and Ludilist id. */
 async function freeSlug(tx: Tx, locale: Locale, title: string, game: Facts, gameId: number): Promise<string> {
   const base = slugify(title) || slugify(game.name) || String(gameId);
   const candidates = [base, game.yearPublished ? `${base}-${game.yearPublished}` : null];
@@ -28,7 +41,12 @@ async function freeSlug(tx: Tx, locale: Locale, title: string, game: Facts, game
       .from(gameTranslations)
       .where(and(eq(gameTranslations.locale, locale), eq(gameTranslations.slug, slug), ne(gameTranslations.gameId, gameId)))
       .limit(1);
-    if (!taken) return slug;
+    const [former] = await tx
+      .select({ gameId: gameSlugs.gameId })
+      .from(gameSlugs)
+      .where(and(eq(gameSlugs.locale, locale), eq(gameSlugs.slug, slug), ne(gameSlugs.gameId, gameId)))
+      .limit(1);
+    if (!taken && !former) return slug;
   }
   return `${base}-${gameId}`;
 }

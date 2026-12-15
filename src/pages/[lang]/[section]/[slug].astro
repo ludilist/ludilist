@@ -3,7 +3,7 @@ import CreditPage from '../../../components/CreditPage.astro';
 import GamePage from '../../../components/GamePage.astro';
 import { isLocale, paths, sectionFromSegment, type Locale } from '../../../i18n';
 import { getDesigner, getPublisher, publisherNamedAs, type Credit, type CreditKind, type PublisherFacts } from '../../../lib/credits';
-import { getGame, listGames, PAGE_SIZE, type Game, type GameCard } from '../../../lib/games';
+import { gameNamedAs, getGame, listGames, PAGE_SIZE, type Game, type GameCard } from '../../../lib/games';
 import { cachePage } from '../../../lib/cache';
 
 // One route serves every page at this depth: games, designers and publishers.
@@ -21,7 +21,10 @@ let updatedAt: Date | null = null;
 
 if (section === 'games') {
   game = await getGame(db, locale, slug);
-  if (!game) return Astro.rewrite('/404');
+  if (!game) {
+    const namedAs = await gameNamedAs(db, locale, slug);
+    return namedAs ? Astro.redirect(paths.game(locale, namedAs), 301) : Astro.rewrite('/404');
+  }
   updatedAt = game.dataUpdatedAt;
   cachePage(Astro.cache, ['games', `game:${game.id}`]);
 } else if (section === 'designers' || section === 'publishers') {

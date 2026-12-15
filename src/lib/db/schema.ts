@@ -66,7 +66,7 @@ export const catalogues = pgTable('catalogues', {
   receivedAt: date('received_at').notNull(),
 });
 
-/** A game's ids in the sources: an external id belongs to at most one game. */
+/** A game's ids in the sources: an external id belongs to at most one game, and an import gives a game one id per source. */
 export const gameIdentifiers = pgTable(
   'game_identifiers',
   {
@@ -75,6 +75,8 @@ export const gameIdentifiers = pgTable(
       .references(() => games.id, { onDelete: 'cascade' }),
     source: text('source').$type<SourceName>().notNull(),
     externalId: text('external_id').notNull(),
+    /** Moved here from another page of the same game (`scripts/lib/join.ts`): its record ranks after the game's own of that source. */
+    joined: boolean('joined').notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.source, t.externalId] }), index('game_identifiers_game_idx').on(t.gameId)],
 );
@@ -156,6 +158,19 @@ export const gameTranslations = pgTable(
     summary: text('summary'),
   },
   (t) => [primaryKey({ columns: [t.gameId, t.locale] }), uniqueIndex('game_translations_locale_slug_idx').on(t.locale, t.slug)],
+);
+
+/** Former addresses of a game: those of another page of it, joined to this one. They redirect to the game's page. */
+export const gameSlugs = pgTable(
+  'game_slugs',
+  {
+    locale: text('locale').notNull(),
+    slug: text('slug').notNull(),
+    gameId: integer('game_id')
+      .notNull()
+      .references(() => games.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.locale, t.slug] }), index('game_slugs_game_idx').on(t.gameId)],
 );
 
 /** Designers and artists. */

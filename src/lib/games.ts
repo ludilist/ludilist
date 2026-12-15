@@ -11,6 +11,7 @@ import {
   gameRatings,
   gamePublishers,
   games,
+  gameSlugs,
   gameTerms,
   gameTranslations,
   people,
@@ -275,6 +276,17 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
     baseGame,
     expansions: found.expansions.map((e): GameCard => ({ ...e, isExpansion: true })),
   };
+}
+
+/** The slug of the game whose former address this is: the page of a duplicate joined to it redirects there. */
+export async function gameNamedAs(db: Db, locale: Locale, slug: string): Promise<string | undefined> {
+  const [row] = await db
+    .select({ slug: gameTranslations.slug })
+    .from(gameSlugs)
+    .innerJoin(gameTranslations, and(eq(gameTranslations.gameId, gameSlugs.gameId), eq(gameTranslations.locale, gameSlugs.locale)))
+    .where(and(eq(gameSlugs.locale, locale), eq(gameSlugs.slug, slug)))
+    .limit(1);
+  return row?.slug;
 }
 
 export type Game = NonNullable<Awaited<ReturnType<typeof getGame>>>;

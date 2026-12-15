@@ -155,6 +155,13 @@
       "when": 1797331454714,
       "tag": "0021_game_images",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797348457806,
+      "tag": "0022_joined_games",
+      "breakpoints": true
     }
   ]
 }

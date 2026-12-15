@@ -10,6 +10,7 @@ import {
   gameRatings,
   gamePublishers,
   games,
+  gameSlugs,
   gameTerms,
   gameTranslations,
   people,
@@ -21,7 +22,7 @@ import {
 } from '../../src/lib/db/schema';
 import type { Filters } from '../../src/lib/filters';
 import type { SourceGame } from '../../src/lib/sources';
-import { dataUpdatedAt, getGame, listGames, listGameSlugs, listTopGames } from '../../src/lib/games';
+import { dataUpdatedAt, gameNamedAs, getGame, listGames, listGameSlugs, listTopGames } from '../../src/lib/games';
 import { countingDb } from './count-queries';
 
 // BGG ids from 992,000,000 to 992,999,999.
@@ -90,6 +91,17 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
     await db.delete(sourceRecords).where(and(eq(sourceRecords.source, catalogueSource), eq(sourceRecords.externalId, 'Q992000002')));
     await db.delete(games).where(inArray(games.id, testGameIds));
     await close();
+  });
+
+  describe('gameNamedAs', () => {
+    it('should lead a former address to its game, in its own language only', async () => {
+      const [, firstId] = testGameIds;
+      await db.insert(gameSlugs).values({ locale: 'fr', slug: 'ancienne-adresse-du-test', gameId: firstId! });
+
+      expect(await gameNamedAs(db, 'fr', 'ancienne-adresse-du-test')).toBe('premier-du-test');
+      expect(await gameNamedAs(db, 'en', 'ancienne-adresse-du-test')).toBeUndefined();
+      expect(await gameNamedAs(db, 'fr', 'adresse-inconnue-du-test')).toBeUndefined();
+    });
   });
 
   describe('listTopGames', () => {
