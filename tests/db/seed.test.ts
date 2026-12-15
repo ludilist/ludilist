@@ -288,6 +288,21 @@ describe.skipIf(!process.env.DATABASE_URL)('seedLudilist (real database)', () =>
       expect(await db.select().from(sourceRecords).where(eq(sourceRecords.externalId, qid))).toEqual([]);
     });
 
+    it('should replace the facts and summary of a game whose entry is now named by another of its ids', async () => {
+      const bggId = FIRST_TEST_ID + 35;
+      await saveSourceGame(db, wikidataGame({ bgg: String(bggId) }));
+      await seedLudilist(db, [byItem], noTerms);
+
+      const renamed = { ...ludilistGame(bggId), age: 12, summary: { fr: 'Résumé réécrit.', en: 'Rewritten summary.' } };
+      expect(await seedLudilist(db, [renamed], noTerms)).toMatchObject({ saved: 1, notMerged: 0 });
+
+      const game = await gameOf(bggId);
+      expect(game.minAge).toBe(12);
+      const records = await db.select().from(gameIdentifiers).where(eq(gameIdentifiers.gameId, game.id));
+      expect(records.filter((r) => r.source === 'ludilist').map((r) => r.externalId)).toEqual([String(bggId)]);
+      expect(await seedLudilist(db, [renamed], noTerms)).toMatchObject({ saved: 0, unchanged: 1 });
+    });
+
     it('should stop at the second entry when two entries name the same game by its BGG id and its Wikidata item', async () => {
       await saveSourceGame(db, wikidataGame({ bgg: String(FIRST_TEST_ID + 60) }));
 

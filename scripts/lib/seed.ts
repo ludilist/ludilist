@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../../src/lib/db/schema';
 import { slugify } from '../../src/lib/format';
@@ -87,9 +87,25 @@ async function loadSeeded(db: Db) {
       : await db
           .select({ gameId: gameTranslations.gameId, locale: gameTranslations.locale, summary: gameTranslations.summary })
           .from(gameTranslations)
-          .where(inArray(gameTranslations.gameId, rows.map((r) => r.gameId)));
+          .where(
+            inArray(
+              gameTranslations.gameId,
+              rows.map((r) => r.gameId),
+            ),
+          );
   const summaryOf = (gameId: number, locale: string) => summaries.find((t) => t.gameId === gameId && t.locale === locale)?.summary ?? null;
   return new Map(rows.map((r) => [r.externalId, { ...r, summary: { fr: summaryOf(r.gameId, 'fr'), en: summaryOf(r.gameId, 'en') } }]));
+}
+
+/** An entry now named by another id of its game replaces the record saved under the former one: a game has one Ludilist record. */
+async function dropFormerEntry(db: Db, gameId: number, externalId: string) {
+  const former = await db
+    .delete(gameIdentifiers)
+    .where(and(eq(gameIdentifiers.gameId, gameId), eq(gameIdentifiers.source, 'ludilist'), ne(gameIdentifiers.externalId, externalId)))
+    .returning({ externalId: gameIdentifiers.externalId });
+  if (former.length === 0) return;
+  const ids = former.map((r) => r.externalId);
+  await db.delete(sourceRecords).where(and(eq(sourceRecords.source, 'ludilist'), inArray(sourceRecords.externalId, ids)));
 }
 
 /**
@@ -130,7 +146,10 @@ export async function seedLudilist(db: Db, ludilistGames: LudilistGame[], termNa
         waiting++;
         continue;
       }
-      if (known) claim(known.gameId, g);
+      if (known) {
+        claim(known.gameId, g);
+        await dropFormerEntry(db, known.gameId, record.externalId);
+      }
       const merged = await saveSourceGame(db, record);
       if (merged === null) {
         notMerged++;
@@ -147,11 +166,7 @@ export async function seedLudilist(db: Db, ludilistGames: LudilistGame[], termNa
         .update(gameTranslations)
         .set({ summary: g.summary[locale] })
         .where(
-          and(
-            eq(gameTranslations.gameId, gameId),
-            eq(gameTranslations.locale, locale),
-            sql`${gameTranslations.summary} is distinct from ${g.summary[locale]}`,
-          ),
+          and(eq(gameTranslations.gameId, gameId), eq(gameTranslations.locale, locale), sql`${gameTranslations.summary} is distinct from ${g.summary[locale]}`),
         )
         .returning({ locale: gameTranslations.locale });
       rewritten ||= updated.length > 0;
