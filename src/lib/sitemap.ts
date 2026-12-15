@@ -1,7 +1,10 @@
 import { locales, type Locale } from '../i18n';
 
-/** Maximum number of URLs per sitemap file (Google limit: 50,000). */
-export const SITEMAP_CHUNK = 10_000;
+/**
+ * Games, or designers and publishers, per sitemap file. Each has one URL per language (Google's limit is 50,000 URLs);
+ * kept well below, as a Worker has little processing time to render a file.
+ */
+export const SITEMAP_CHUNK = 5_000;
 
 export type SitemapEntry = {
   /** Path of the page in every language. */
