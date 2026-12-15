@@ -6,6 +6,8 @@ process.env.DATABASE_URL ??= 'postgres://ludilist:ludilist@localhost:5432/ludili
 
 /** Invented games for the journeys the seed cannot give: a series of two games, one of which had another address. */
 export default async function linkedGames() {
+  const { hostname } = new URL(process.env.DATABASE_URL!);
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(hostname)) throw new Error('The journeys write invented games: DATABASE_URL must be a local database');
   const { db, close } = openDb();
   const clean = () => db.delete(games).where(like(games.name, 'Journey Test%'));
   await clean();

@@ -243,6 +243,17 @@ test.describe('series', () => {
   });
 });
 
+test.describe('series in the lists', () => {
+  test('should label the series, and not its games', async ({ page }) => {
+    await page.goto('/fr/jeux?q=journey+test');
+    const label = page
+      .getByRole('main')
+      .getByRole('heading', { level: 3 })
+      .filter({ has: page.getByText(t('fr', 'card.series'), { exact: true }) });
+    await expect(label).toHaveText([/^\s*Journey Test\s*2018/]);
+  });
+});
+
 test.describe('former address', () => {
   test('should lead for good to the page of the game', async ({ request }) => {
     const response = await request.get('/fr/jeux/journey-test-ancien', { maxRedirects: 0 });
