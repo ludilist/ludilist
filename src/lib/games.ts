@@ -211,7 +211,8 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
       identifiers: jsonList<Identifier>(
         sql`select json_agg(json_build_object('source', gi.source, 'externalId', gi.external_id, 'url', sr.payload->>'url', 'publisherSite', sr.payload->'publisherSite',
               'catalogue', case when c.slug is null then null
-                else json_build_object('name', c.name, 'website', c.website, 'receivedAt', c.received_at) end))
+                else json_build_object('name', c.name, 'website', c.website, 'receivedAt', c.received_at) end)
+                order by gi.joined, gi.source, gi.external_id)
             from ${gameIdentifiers} gi
             left join ${sourceRecords} sr on sr.source = gi.source and sr.external_id = gi.external_id
             left join ${catalogues} c on gi.source = 'catalogue-' || c.slug

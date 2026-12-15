@@ -151,7 +151,9 @@ export async function mergeGame(tx: Tx, gameId: number) {
     .select({ payload: sourceRecords.payload })
     .from(sourceRecords)
     .innerJoin(gameIdentifiers, and(eq(gameIdentifiers.source, sourceRecords.source), eq(gameIdentifiers.externalId, sourceRecords.externalId)))
-    .where(eq(gameIdentifiers.gameId, gameId));
+    .where(eq(gameIdentifiers.gameId, gameId))
+    // Of two records of one source, the game's own comes before one joined to it.
+    .orderBy(gameIdentifiers.joined, gameIdentifiers.source, gameIdentifiers.externalId);
   // A game migrated from the single-source schema has no record yet: keep it as is until its next import.
   if (records.length === 0) return;
   const merged = mergeRecords(records.map((r) => r.payload));
@@ -272,7 +274,7 @@ async function gamesWith(tx: Tx, ids: [SourceName, string][]): Promise<number[]>
  * Stores a source record, finds its game and merges it again. Returns the game id, or null when not merged.
  *
  * The record's own id is the strongest link: once attached to a game, the record stays there and a cross id held
- * by another game is ignored. A game never gets a second id from the same source. A new record whose cross ids
+ * by another game is ignored. Only `joinGames` gives a game a second id from the same source. A new record whose cross ids
  * point to several games, or to a game that already has an id from its source, is kept but merged nowhere:
  * merging two different games by mistake is worse than a missing one.
  */
@@ -322,7 +324,7 @@ export async function saveSourceGame(db: Db, record: SourceGame): Promise<number
       gameId = crossGames[0] ?? (await tx.insert(games).values({ name: record.name }).returning({ id: games.id }))[0]!.id;
     }
 
-    // A game holds at most one id per source: two records of one source on a game would be two games merged.
+    // An import gives a game at most one id per source: two records of one source on a game would be two games merged.
     const held = await tx.select().from(gameIdentifiers).where(eq(gameIdentifiers.gameId, gameId));
     const clashes = ([source, externalId]: [SourceName, string]) => held.some((h) => h.source === source && h.externalId !== externalId);
     if (ownGame === undefined && clashes(own)) {
@@ -332,8 +334,9 @@ export async function saveSourceGame(db: Db, record: SourceGame): Promise<number
       );
       return null;
     }
-    // An id already held by another game keeps its game.
-    const links = [own, ...crossIds].filter((id) => !clashes(id));
+    // An id already held by another game keeps its game. The record's own id was checked above: on a game two records of
+    // one source were joined to, it is already there.
+    const links = [own, ...crossIds.filter((id) => !clashes(id))];
     await tx
       .insert(gameIdentifiers)
       .values(links.map(([source, externalId]) => ({ gameId, source, externalId })))

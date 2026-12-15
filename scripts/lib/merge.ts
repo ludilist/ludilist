@@ -69,7 +69,9 @@ export function mergeRecords(records: SourceGame[]): MergedGame {
     provenance[`title.${locale}`] = from.source;
   }
 
-  const ratings = ranked.flatMap((r) => (r.rating ? [{ source: r.source, ...r.rating }] : []));
+  // One per site: of two records of one source, joined on this game, the first.
+  const ratings: MergedGame['ratings'] = [];
+  for (const { source, rating } of ranked) if (rating && !ratings.some((r) => r.source === source)) ratings.push({ source, ...rating });
 
   const eans = [...new Set(records.flatMap((r) => r.eans ?? []))].sort();
 
