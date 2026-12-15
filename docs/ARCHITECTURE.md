@@ -73,6 +73,7 @@ Identifiers:
 ```mermaid
 erDiagram
     games |o--o{ games : "base_game_id (expansion of)"
+    games |o--o{ games : "series_id (box of)"
     games ||--|{ game_translations : "one per open language"
     games ||--o{ game_slugs : "former addresses"
     games ||--o{ game_identifiers : "linked records"
@@ -97,6 +98,7 @@ erDiagram
         serial id PK
         text name
         int base_game_id FK
+        int series_id FK
         jsonb provenance "source of each value"
     }
     game_translations {
@@ -223,6 +225,12 @@ An expansion is a game page of its own, linked to its base game (`games.base_gam
 The base game's page lists its expansions, an expansion's page links to its base (also in the breadcrumb and in JSON-LD, `isPartOf` and `hasPart`), and every list shows expansions among games with an "Expansion" label. An expansion is indexable with its player count alone, its base giving the context (a catalogue's expansion has no original year), but it does not count towards the games that make a designer or publisher page indexable.
 
 Because the merge always starts from the stored records, the order in which sources arrive does not matter, and `pnpm merge` rebuilds every game without calling any source (after a rule change or when a language opens).
+
+### Series
+
+Some games are sold as many boxes, each playable alone, and a source also has a page for all of them together. That page stands for the series: each box keeps a page of its own, tied to it by `games.series_id`. The list is made by hand (`scripts/lib/series.ts`), never guessed from names, and no source sets it: the merge leaves it as it is.
+
+The series page says it is a series and lists its boxes, oldest first; a box's page links to its series (also in the breadcrumb and in JSON-LD, `isPartOf` and `hasPart`), and lists show the series with a "Series" label. A series is neither an expansion nor a box of another series.
 
 ## Architecture and stack
 
