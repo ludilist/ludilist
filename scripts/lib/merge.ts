@@ -1,19 +1,15 @@
 import { locales, type Locale } from '../../src/i18n/locales';
-import { byPriority, type DataSource, type EditionImage, type NamedRef, type SourceEdition, type SourceGame, type SourceRating } from '../../src/lib/sources';
-
-/** Fields taken together from one source, so a range never mixes two sources. */
-const FACT_GROUPS = {
-  name: ['name'],
-  yearPublished: ['yearPublished'],
-  players: ['minPlayers', 'maxPlayers'],
-  playtime: ['minPlaytime', 'maxPlaytime'],
-  minAge: ['minAge'],
-  image: ['imageUrl', 'thumbnailUrl', 'imageCredit'],
-  notability: ['notability'],
-  baseGame: ['expansionOf'],
-} as const satisfies Record<string, readonly (keyof SourceGame)[]>;
-
-const LISTS = ['designers', 'artists', 'publishers', 'mechanics', 'categories', 'awards'] as const;
+import {
+  byPriority,
+  FACT_GROUPS,
+  LISTS,
+  type DataSource,
+  type EditionImage,
+  type NamedRef,
+  type SourceEdition,
+  type SourceGame,
+  type SourceRating,
+} from '../../src/lib/sources';
 
 type Fact = (typeof FACT_GROUPS)[keyof typeof FACT_GROUPS][number];
 type List = (typeof LISTS)[number];

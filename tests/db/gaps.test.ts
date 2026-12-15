@@ -29,6 +29,8 @@ describe.skipIf(!process.env.DATABASE_URL)('listGaps (real database)', () => {
     await db.insert(gameIdentifiers).values([
       { gameId: ids[0]!, source: 'bgg', externalId: String(FIRST_TEST_ID + 1) },
       { gameId: ids[0]!, source: 'wikidata', externalId: 'Q993000001' },
+      // Another page of this game was joined to it: the id to look up is the game's own.
+      { gameId: ids[1]!, source: 'wikidata', externalId: 'Q993000000', joined: true },
       { gameId: ids[1]!, source: 'wikidata', externalId: 'Q993000002' },
     ]);
   });

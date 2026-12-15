@@ -183,3 +183,25 @@ export type SourceGame = {
   /** The publisher whose website gave the images, and the day it was read (`YYYY-MM-DD`). */
   publisherSite?: { name: string; readAt: string };
 };
+
+/** Fields taken together from one source, so a range never mixes two sources. */
+export const FACT_GROUPS = {
+  name: ['name'],
+  yearPublished: ['yearPublished'],
+  players: ['minPlayers', 'maxPlayers'],
+  playtime: ['minPlaytime', 'maxPlaytime'],
+  minAge: ['minAge'],
+  image: ['imageUrl', 'thumbnailUrl', 'imageCredit'],
+  notability: ['notability'],
+  baseGame: ['expansionOf'],
+} as const satisfies Record<string, readonly (keyof SourceGame)[]>;
+
+/** Lists taken whole from one source. */
+export const LISTS = ['designers', 'artists', 'publishers', 'mechanics', 'categories', 'awards'] as const;
+
+/** Whether this record supplies a merged field, named as in `games.provenance`: a fact group, a list, or `title.<locale>`. */
+export function suppliesField(record: SourceGame, field: string): boolean {
+  if (field.startsWith('title.')) return Boolean(record.titles[field.slice('title.'.length) as Locale]);
+  if (field in FACT_GROUPS) return FACT_GROUPS[field as keyof typeof FACT_GROUPS].some((f) => record[f] != null);
+  return record[field as (typeof LISTS)[number]].length > 0;
+}

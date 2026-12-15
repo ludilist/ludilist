@@ -2,6 +2,7 @@ import { and, eq, inArray, like } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { openDb } from '../../scripts/lib/db';
 import { joinGames, type GameRef } from '../../scripts/lib/join';
+import { loadNamesakes } from '../../scripts/lib/namesakes';
 import { saveSourceGame } from '../../scripts/lib/upsert';
 import { gameNamedAs, getGame } from '../../src/lib/games';
 import { contentLinks, gameIdentifiers, games, gameTranslations, people, sourceRecords } from '../../src/lib/db/schema';
@@ -173,6 +174,28 @@ describe.skipIf(!process.env.DATABASE_URL)('joinGames (real database)', () => {
     const page = (await getGame(db, 'fr', 'join-test-kept'))!;
     expect(page).toMatchObject({ name: 'Join Test Kept', yearPublished: 1992, minAge: 10, maxPlayers: 6 });
     expect(page.sources.map((s) => s.url)).toEqual([`https://www.wikidata.org/wiki/Q${id(9)}`]);
+  });
+
+  it('should cite, of two records of one source, the one each value comes from', async () => {
+    const cover = { imageUrl: 'https://images.example/box.jpg', thumbnailUrl: null, imageCredit: null };
+    await save(record({ source: 'wikidata', externalId: `Q${id(1)}`, minAge: null }));
+    await save(record({ source: 'wikidata', externalId: `Q${id(2)}`, name: 'Join Test Twin', titles: { fr: 'Jumeau' }, ...cover }));
+    await joinGames(db, [{ keep: ['wikidata', `Q${id(1)}`], join: [['wikidata', `Q${id(2)}`]] }]);
+
+    const { sources } = (await getGame(db, 'fr', 'join-test-kept'))!;
+    const fieldsOf = (n: number) => sources.find((s) => s.url?.endsWith(`Q${id(n)}`))!.fields.sort();
+    expect(fieldsOf(1)).toEqual(['name', 'players', 'playtime', 'yearPublished']);
+    expect(fieldsOf(2)).toEqual(['image', 'minAge', 'title.fr']);
+  });
+
+  it("should take neither of a game's two Wikidata items for a namesake of it", async () => {
+    const items = [1, 2].map((n) => record({ source: 'wikidata', externalId: `Q${id(n)}`, name: 'Join Test Kept' }));
+    await save(items[0]!);
+    await save({ ...items[1]!, yearPublished: 2021 });
+    await joinGames(db, [{ keep: ['wikidata', `Q${id(1)}`], join: [['wikidata', `Q${id(2)}`]] }]);
+
+    const namesakes = await loadNamesakes(db);
+    expect(items.map((item) => namesakes.has(item))).toEqual([false, false]);
   });
 
   it("should show the kept game's rating, with its page, when both have one from the same site", async () => {

@@ -7,7 +7,7 @@ import type { SourceGame } from '../../src/lib/sources';
 const { gameIdentifiers, games, gameTranslations } = schema;
 type Db = NodePgDatabase<typeof schema>;
 
-type Known = { name: string; titles: (string | null)[]; yearPublished: number | null; wikidataId: string | null };
+type Known = { name: string; titles: (string | null)[]; yearPublished: number | null; wikidataIds: string[] };
 type Candidate = Pick<SourceGame, 'externalId' | 'name' | 'titles' | 'yearPublished'>;
 
 /** Games by each of their names, to recognize a game that a new record, without any id in common, may be about. */
@@ -30,14 +30,14 @@ export class Namesakes {
         .get(slugify(name))
         ?.some(
           (g) =>
-            g.wikidataId !== candidate.externalId &&
+            !g.wikidataIds.includes(candidate.externalId) &&
             (g.yearPublished === null || candidate.yearPublished === null || g.yearPublished === candidate.yearPublished),
         ),
     );
   }
 
   add(game: Candidate) {
-    this.#add({ name: game.name, titles: Object.values(game.titles), yearPublished: game.yearPublished, wikidataId: game.externalId });
+    this.#add({ name: game.name, titles: Object.values(game.titles), yearPublished: game.yearPublished, wikidataIds: [game.externalId] });
   }
 }
 
@@ -49,13 +49,14 @@ export async function loadNamesakes(db: Db): Promise<Namesakes> {
     db.select().from(gameIdentifiers).where(eq(gameIdentifiers.source, 'wikidata')),
   ]);
   const titlesOf = Map.groupBy(titles, (t) => t.gameId);
-  const wikidataIdOf = new Map(ids.map((i) => [i.gameId, i.externalId]));
+  // A game has several Wikidata items when another of its pages was joined to it.
+  const wikidataIdsOf = Map.groupBy(ids, (i) => i.gameId);
   return new Namesakes(
     rows.map((g) => ({
       name: g.name,
       titles: (titlesOf.get(g.id) ?? []).map((t) => t.title),
       yearPublished: g.yearPublished,
-      wikidataId: wikidataIdOf.get(g.id) ?? null,
+      wikidataIds: (wikidataIdsOf.get(g.id) ?? []).map((i) => i.externalId),
     })),
   );
 }

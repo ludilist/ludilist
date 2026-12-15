@@ -20,7 +20,7 @@ export type Gap = { name: string; notability: number | null; bggId: string | nul
 const idFrom = (source: 'bgg' | 'wikidata') =>
   sql<
     string | null
-  >`(select ${gameIdentifiers.externalId} from ${gameIdentifiers} where ${gameIdentifiers.gameId} = ${games.id} and ${gameIdentifiers.source} = ${source})`;
+  >`(select ${gameIdentifiers.externalId} from ${gameIdentifiers} where ${gameIdentifiers.gameId} = ${games.id} and ${gameIdentifiers.source} = ${source} order by ${gameIdentifiers.joined} limit 1)`;
 
 /**
  * The `limit` best-known games (most Wikimedia pages) that miss at least one fact, with the facts they miss:

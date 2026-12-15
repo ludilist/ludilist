@@ -27,6 +27,7 @@ import {
   isCatalogue,
   isPublisherSite,
   PUBLIC_SOURCES,
+  suppliesField,
   type EditionFormat,
   type EditionImage,
   type DataSource,
@@ -210,6 +211,8 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
       ),
       identifiers: jsonList<Identifier>(
         sql`select json_agg(json_build_object('source', gi.source, 'externalId', gi.external_id, 'url', sr.payload->>'url', 'publisherSite', sr.payload->'publisherSite',
+              'record', case when exists (select 1 from ${gameIdentifiers} twin
+                  where twin.game_id = gi.game_id and twin.source = gi.source and twin.external_id <> gi.external_id) then sr.payload end,
               'catalogue', case when c.slug is null then null
                 else json_build_object('name', c.name, 'website', c.website, 'receivedAt', c.received_at) end)
                 order by gi.joined, gi.source, gi.external_id)
@@ -333,6 +336,8 @@ type Identifier = {
   url: string | null;
   catalogue: { name: string; website: string; receivedAt: string } | null;
   publisherSite: SourceGame['publisherSite'] | null;
+  /** Only for a source with several records of the game (see `joinGames`): tells which of them supplied a value. */
+  record: SourceGame | null;
 };
 
 /** `receivedAt`: the day a catalogue was sent, or a publisher's website read. `gameUrl`: the game's own page on that website, when known. */
@@ -346,21 +351,32 @@ function citedSources(provenance: Record<string, DataSource>, identifiers: Ident
   return byPriority([...new Set(Object.values(provenance))], (source) => source).flatMap((source): CitedSource[] => {
     const fields = Object.keys(provenance).filter((field) => provenance[field] === source);
     if (source === 'ludilist') return [{ source, name: 'Ludilist', url: null, fields }];
-    if (isCatalogue(source)) {
-      const id = identifiers.find((i) => i.source === source);
-      const info = id?.catalogue;
-      const gameUrl = id?.url ?? undefined;
-      return info ? [{ source, name: info.name, url: gameUrl ?? info.website, fields, receivedAt: info.receivedAt, gameUrl }] : [];
-    }
-    if (isPublisherSite(source)) {
-      const id = identifiers.find((i) => i.source === source);
-      return id?.publisherSite && id.url
-        ? [{ source, name: id.publisherSite.name, url: id.url, fields, receivedAt: id.publisherSite.readAt, gameUrl: id.url }]
-        : [];
-    }
-    const id = identifiers.find((i) => i.source === source);
-    return id ? [{ source, name: PUBLIC_SOURCES[source].name, url: PUBLIC_SOURCES[source].url(id.externalId), fields }] : [];
+    const ids = identifiers.filter((i) => i.source === source);
+    const supplier = (field: string) => ids.find((i) => i.record && suppliesField(i.record, field)) ?? ids[0];
+    return ids.flatMap((id) =>
+      citedRecord(
+        source,
+        id,
+        fields.filter((field) => supplier(field) === id),
+      ),
+    );
   });
+}
+
+/** The citation of one record, for the fields it supplied. */
+function citedRecord(source: Exclude<SourceName, 'ludilist'>, id: Identifier, fields: string[]): CitedSource[] {
+  if (fields.length === 0) return [];
+  if (isCatalogue(source)) {
+    const info = id.catalogue;
+    const gameUrl = id.url ?? undefined;
+    return info ? [{ source, name: info.name, url: gameUrl ?? info.website, fields, receivedAt: info.receivedAt, gameUrl }] : [];
+  }
+  if (isPublisherSite(source)) {
+    return id.publisherSite && id.url
+      ? [{ source, name: id.publisherSite.name, url: id.url, fields, receivedAt: id.publisherSite.readAt, gameUrl: id.url }]
+      : [];
+  }
+  return [{ source, name: PUBLIC_SOURCES[source].name, url: PUBLIC_SOURCES[source].url(id.externalId), fields }];
 }
 
 /** BGG's rating, votes and rank, with the game's BGG page that must be linked wherever they are shown. */
