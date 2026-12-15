@@ -53,6 +53,8 @@ Every source goes through the same three steps, so adding a source means writing
 
 1. **Store.** A source's adapter turns each game into a normalized `SourceGame` (`src/lib/sources.ts`), stored in `source_records`, one row per source and external id. The record is normalized before storage.
 2. **Link.** The record is attached to a Ludilist game through `game_identifiers`, first by its own id, then by the ids of other sources it states (`crossIds`, such as the BGG id given by Wikidata). An external id belongs to at most one game. When a record's own id is already linked, it stays on that game and a contradicting cross id is ignored. When a new record's cross ids point to several games, it is kept but merged nowhere: merging two different games by mistake is worse than a missing one.
+
+   Two games found to be the same, after a person checked, are joined: every record, expansion and link goes to the game kept, and the other page's addresses redirect to it (`game_slugs`). Only this may give a game two ids of one source.
 3. **Merge.** The game is rebuilt from all its records (`scripts/lib/merge.ts`), with the priority `ludilist > bgg > wikidata > catalogue-* > wikipedia-de > wikipedia-en > wikipedia-fr`, except for players, play time, age and image, where publisher catalogues come first (then, for the image only, the publisher's website, `site-*`), and for the name, which a Ludilist entry only uses as a label (`sourceRank` in `src/lib/sources.ts`); Ludilist's publishers, the original one, are followed by the next source's, the local editions, each once: each fact group (players, play time, image…) and each list (designers, publishers…) comes whole from the first source that has it, titles are chosen language by language, and the source of every value is stored in `games.provenance`. Ratings are never merged: `game_ratings` keeps one row per rating site. A record saved again unchanged leaves its game as merged and only moves its dates, so that loading `data/` takes minutes. The imports (Wikidata, Wikipedia, and the catalogue connectors) and the Ludilist seed go further: they load the stored records once, compare each fetched record with its stored one in memory, and only move the dates of those unchanged, in one statement per batch, as every write costs round trips to a distant database; after a change to the merge rules, the source priority or the open languages, `pnpm merge` rebuilds every game.
 
 Lists (home page, game list, designer and publisher pages) put games with a Ludilist summary first, then complete pages (year and player count) before the others, each by notability: the number of Wikipedia and other Wikimedia pages about a game (Wikidata sitelinks) stands in for a rank.
@@ -71,7 +73,9 @@ Identifiers:
 ```mermaid
 erDiagram
     games |o--o{ games : "base_game_id (expansion of)"
+    games |o--o{ games : "series_id (box of)"
     games ||--|{ game_translations : "one per open language"
+    games ||--o{ game_slugs : "former addresses"
     games ||--o{ game_identifiers : "linked records"
     game_identifiers |o..|| source_records : "same source and external_id"
     source_records }o..o| catalogues : "source catalogue-slug"
@@ -94,6 +98,7 @@ erDiagram
         serial id PK
         text name
         int base_game_id FK
+        int series_id FK
         jsonb provenance "source of each value"
     }
     game_translations {
@@ -110,6 +115,12 @@ erDiagram
     game_identifiers {
         text source PK
         text external_id PK
+        int game_id FK
+        boolean joined "from another page of the game"
+    }
+    game_slugs {
+        text locale PK
+        text slug PK
         int game_id FK
     }
     catalogues {
@@ -214,6 +225,12 @@ An expansion is a game page of its own, linked to its base game (`games.base_gam
 The base game's page lists its expansions, an expansion's page links to its base (also in the breadcrumb and in JSON-LD, `isPartOf` and `hasPart`), and every list shows expansions among games with an "Expansion" label. An expansion is indexable with its player count alone, its base giving the context (a catalogue's expansion has no original year), but it does not count towards the games that make a designer or publisher page indexable.
 
 Because the merge always starts from the stored records, the order in which sources arrive does not matter, and `pnpm merge` rebuilds every game without calling any source (after a rule change or when a language opens).
+
+### Series
+
+Some games are sold as many boxes, each playable alone, and a source also has a page for all of them together. That page stands for the series: each box keeps a page of its own, tied to it by `games.series_id`. The list is made by hand (`scripts/lib/series.ts`), never guessed from names, and no source sets it: the merge leaves it as it is.
+
+The series page says it is a series and lists its boxes, oldest first; a box's page links to its series (also in the breadcrumb and in JSON-LD, `isPartOf` and `hasPart`), and lists show the series with a "Series" label. A series is neither an expansion nor a box of another series.
 
 ## Architecture and stack
 

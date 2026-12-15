@@ -1,19 +1,15 @@
 import { locales, type Locale } from '../../src/i18n/locales';
-import { byPriority, type DataSource, type EditionImage, type NamedRef, type SourceEdition, type SourceGame, type SourceRating } from '../../src/lib/sources';
-
-/** Fields taken together from one source, so a range never mixes two sources. */
-const FACT_GROUPS = {
-  name: ['name'],
-  yearPublished: ['yearPublished'],
-  players: ['minPlayers', 'maxPlayers'],
-  playtime: ['minPlaytime', 'maxPlaytime'],
-  minAge: ['minAge'],
-  image: ['imageUrl', 'thumbnailUrl', 'imageCredit'],
-  notability: ['notability'],
-  baseGame: ['expansionOf'],
-} as const satisfies Record<string, readonly (keyof SourceGame)[]>;
-
-const LISTS = ['designers', 'artists', 'publishers', 'mechanics', 'categories', 'awards'] as const;
+import {
+  byPriority,
+  FACT_GROUPS,
+  LISTS,
+  type DataSource,
+  type EditionImage,
+  type NamedRef,
+  type SourceEdition,
+  type SourceGame,
+  type SourceRating,
+} from '../../src/lib/sources';
 
 type Fact = (typeof FACT_GROUPS)[keyof typeof FACT_GROUPS][number];
 type List = (typeof LISTS)[number];
@@ -69,7 +65,9 @@ export function mergeRecords(records: SourceGame[]): MergedGame {
     provenance[`title.${locale}`] = from.source;
   }
 
-  const ratings = ranked.flatMap((r) => (r.rating ? [{ source: r.source, ...r.rating }] : []));
+  // One per site: of two records of one source, joined on this game, the first.
+  const ratings: MergedGame['ratings'] = [];
+  for (const { source, rating } of ranked) if (rating && !ratings.some((r) => r.source === source)) ratings.push({ source, ...rating });
 
   const eans = [...new Set(records.flatMap((r) => r.eans ?? []))].sort();
 

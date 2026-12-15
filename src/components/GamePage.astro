@@ -101,7 +101,13 @@ const recordedOn = formatDate(locale, game.updatedAt);
 
 const alternates = Object.fromEntries(locales.map((l) => [l, paths.game(l, game.slugs[l])]));
 const pageUrl = new URL(paths.game(locale, game.slugs[locale]), Astro.site).href;
-const baseGame = game.baseGame && { title: game.baseGame.title, href: paths.game(locale, game.baseGame.slug) };
+const linkTo = (linked: { title: string; slug: string } | null) => linked && { title: linked.title, href: paths.game(locale, linked.slug) };
+const baseGame = linkTo(game.baseGame);
+const series = linkTo(game.series);
+/** The page above this one: the game an expansion expands, else the series a box belongs to. */
+const parent = baseGame ?? series;
+const isSeries = game.boxes.length > 0;
+const parts = [...game.expansions, ...game.boxes];
 const absolute = (href: string) => new URL(href, Astro.site).href;
 const summary = game.summary ? summaryParagraphs(game.summary) : [];
 // The first paragraph presents the game on its own: the whole summary would be cut in search results.
@@ -130,9 +136,9 @@ const jsonLd = [
       publisher: game.publishers.map((p) => ({ '@type': 'Organization', name: p.name, url: new URL(paths.publisher(locale, p.slug), Astro.site).href })),
     }),
     ...(game.awards.length && { award: game.awards }),
-    ...(baseGame && { isPartOf: { '@type': 'Game', name: baseGame.title, url: absolute(baseGame.href) } }),
-    ...(game.expansions.length && {
-      hasPart: game.expansions.map((e) => ({ '@type': 'Game', name: e.title, url: absolute(paths.game(locale, e.slug)) })),
+    ...(parent && { isPartOf: { '@type': 'Game', name: parent.title, url: absolute(parent.href) } }),
+    ...(parts.length && {
+      hasPart: parts.map((e) => ({ '@type': 'Game', name: e.title, url: absolute(paths.game(locale, e.slug)) })),
     }),
     ...(sameAs.length && { sameAs }),
   },
@@ -142,8 +148,8 @@ const jsonLd = [
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: t(locale, 'breadcrumb.home'), item: new URL(paths.home(locale), Astro.site).href },
       { '@type': 'ListItem', position: 2, name: t(locale, 'nav.games'), item: new URL(paths.games(locale), Astro.site).href },
-      ...(baseGame ? [{ '@type': 'ListItem', position: 3, name: baseGame.title, item: absolute(baseGame.href) }] : []),
-      { '@type': 'ListItem', position: baseGame ? 4 : 3, name: game.title, item: pageUrl },
+      ...(parent ? [{ '@type': 'ListItem', position: 3, name: parent.title, item: absolute(parent.href) }] : []),
+      { '@type': 'ListItem', position: parent ? 4 : 3, name: game.title, item: pageUrl },
     ],
   },
 ];
@@ -162,7 +168,7 @@ const jsonLd = [
   crumbs={[
     { label: t(locale, 'breadcrumb.home'), href: paths.home(locale) },
     { label: t(locale, 'nav.games'), href: paths.games(locale) },
-    ...(baseGame ? [{ label: baseGame.title, href: baseGame.href }] : []),
+    ...(parent ? [{ label: parent.title, href: parent.href }] : []),
   ]}
   stamp={t(locale, 'game.recordedOn', { date: recordedOn })}
   preloadHand
@@ -179,6 +185,14 @@ const jsonLd = [
           </p>
         )
       }
+      {
+        series && (
+          <p class="mt-3">
+            <span class="tag text-mid">{t(locale, 'game.fromSeries')}</span> <a href={series.href}>{series.title}</a>
+          </p>
+        )
+      }
+      {isSeries && <p class="tag mt-3 text-mid">{t(locale, 'game.series')}</p>}
       {
         origin.length > 0 && (
           <p class="mt-3 text-mid">
@@ -210,7 +224,7 @@ const jsonLd = [
       {
         bgg && bggFigures.length > 0 && (
           <div class="mt-5 border-t border-ink pt-3">
-            <p class="tag text-mid">{t(locale, 'game.bggRating')}</p>
+            <p class="tag text-mid">{t(locale, isSeries ? 'game.bggRatingSeries' : 'game.bggRating')}</p>
             <p class="mt-1">{bggFigures.join(' · ')}</p>
             <p class="tag mt-1.5">
               <a class="src" href={bgg.url} rel="noopener">BoardGameGeek</a>
@@ -277,6 +291,22 @@ const jsonLd = [
       <ContentSheet locale={locale} content={game.content} />
     </div>
   </article>
+
+  {
+    isSeries && (
+      <section class="border-t border-ink" aria-labelledby="boxes-heading">
+        <h2 id="boxes-heading" class="tag border-b border-ink px-4 py-3.5 font-bold lg:px-8 lg:py-4">
+          <b class="mr-1.5 font-mono">{game.boxes.length}</b>
+          {t(locale, 'game.boxes')}
+        </h2>
+        <ul class="grid gap-px sm:grid-cols-2">
+          {game.boxes.map((box) => (
+            <GameCard locale={locale} game={box} heading="h3" />
+          ))}
+        </ul>
+      </section>
+    )
+  }
 
   {
     game.expansions.length > 0 && (

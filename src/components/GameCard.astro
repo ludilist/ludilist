@@ -14,6 +14,7 @@ interface Props {
 const { locale, game, heading: Heading = 'h3' } = Astro.props;
 const players = formatPlayers(locale, game.minPlayers, game.maxPlayers);
 const facts = [formatDuration(locale, game.minPlaytime, game.maxPlaytime), formatAge(locale, game.minAge)].filter(Boolean);
+const label = game.isExpansion ? 'card.expansion' : game.isSeries ? 'card.series' : null;
 const meta = 'text-mid group-hover:text-sheet group-focus-visible:text-sheet';
 ---
 
@@ -23,7 +24,7 @@ const meta = 'text-mid group-hover:text-sheet group-focus-visible:text-sheet';
       <Heading class="font-bold leading-snug">
         {game.title}
         {game.yearPublished && <span class:list={['tag ml-1.5', meta]}>{game.yearPublished}</span>}
-        {game.isExpansion && <span class="tag ml-1.5 whitespace-nowrap border border-current px-1 align-[0.1em] text-[0.75em]">{t(locale, 'card.expansion')}</span>}
+        {label && <span class="tag ml-1.5 whitespace-nowrap border border-current px-1 align-[0.1em] text-[0.75em]">{t(locale, label)}</span>}
       </Heading>
       <div class="mt-2.5 flex items-center gap-x-2.5">
         <ol class="track mini" aria-hidden="true">

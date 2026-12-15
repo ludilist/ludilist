@@ -8,6 +8,7 @@ import {
   gameIdentifiers,
   gameRatings,
   games,
+  gameSlugs,
   gameTerms,
   gameTranslations,
   people,
@@ -89,6 +90,19 @@ describe.skipIf(!process.env.DATABASE_URL)('saveSourceGame (real database)', () 
 
     await saveSourceGame(db, { ...site, imageUrl: null, images: undefined });
     expect(await imagesOf(gameId)).toEqual([]);
+  });
+
+  it('should never give a new game the former address of another', async () => {
+    const other = (await saveSourceGame(db, record({ externalId: id(60), name: 'Upsert Test Other' })))!;
+    await db.insert(gameSlugs).values({ locale: 'fr', slug: 'upsert-test-former', gameId: other });
+
+    const gameId = (await saveSourceGame(db, record({ externalId: id(61), name: 'Upsert Test Former', yearPublished: 2020 })))!;
+
+    const slugs = await db
+      .select({ locale: gameTranslations.locale, slug: gameTranslations.slug })
+      .from(gameTranslations)
+      .where(eq(gameTranslations.gameId, gameId));
+    expect(Object.fromEntries(slugs.map((s) => [s.locale, s.slug]))).toEqual({ fr: 'upsert-test-former-2020', en: 'upsert-test-former' });
   });
 
   describe('date of the last change', () => {

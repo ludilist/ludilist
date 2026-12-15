@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Namesakes } from '../scripts/lib/namesakes';
 
-const known = { name: 'Ticket to Ride', titles: ['Les Aventuriers du Rail', null], yearPublished: 2004, wikidataId: 'Q228308' };
+const known = { name: 'Ticket to Ride', titles: ['Les Aventuriers du Rail', null], yearPublished: 2004, wikidataIds: ['Q228308'] };
 const candidate = { externalId: 'Q1', name: 'Ticket To Ride', titles: {}, yearPublished: 2004 };
 
 describe('Namesakes', () => {

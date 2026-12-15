@@ -28,6 +28,8 @@ export const games = pgTable(
     notability: integer('notability'),
     /** The game this one expands (Wikidata P8646, or a publisher catalogue's `expansion` line); null for a game. */
     baseGameId: integer('base_game_id').references((): AnyPgColumn => games.id, { onDelete: 'set null' }),
+    /** The page of the series this game is a box of (`scripts/lib/series.ts`), set by hand, never by a source; null for the others. */
+    seriesId: integer('series_id').references((): AnyPgColumn => games.id, { onDelete: 'set null' }),
     /** Source of each merged field: fact group (`players`, `image`…), list (`designers`…) or `title.<locale>`. */
     provenance: jsonb('provenance').$type<Record<string, DataSource>>().notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -38,7 +40,7 @@ export const games = pgTable(
     /** Fingerprint of the last merge, to tell a change from the same result merged again; null until the first merge that records it. */
     mergeHash: text('merge_hash'),
   },
-  (t) => [index('games_base_game_id_idx').on(t.baseGameId)],
+  (t) => [index('games_base_game_id_idx').on(t.baseGameId), index('games_series_id_idx').on(t.seriesId)],
 );
 
 /** One game as described by one source, normalized; kept so that the merge can run again without calling the source. */
@@ -66,7 +68,7 @@ export const catalogues = pgTable('catalogues', {
   receivedAt: date('received_at').notNull(),
 });
 
-/** A game's ids in the sources: an external id belongs to at most one game. */
+/** A game's ids in the sources: an external id belongs to at most one game, and an import gives a game one id per source. */
 export const gameIdentifiers = pgTable(
   'game_identifiers',
   {
@@ -75,6 +77,8 @@ export const gameIdentifiers = pgTable(
       .references(() => games.id, { onDelete: 'cascade' }),
     source: text('source').$type<SourceName>().notNull(),
     externalId: text('external_id').notNull(),
+    /** Moved here from another page of the same game (`scripts/lib/join.ts`): its record ranks after the game's own of that source. */
+    joined: boolean('joined').notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.source, t.externalId] }), index('game_identifiers_game_idx').on(t.gameId)],
 );
@@ -156,6 +160,19 @@ export const gameTranslations = pgTable(
     summary: text('summary'),
   },
   (t) => [primaryKey({ columns: [t.gameId, t.locale] }), uniqueIndex('game_translations_locale_slug_idx').on(t.locale, t.slug)],
+);
+
+/** Former addresses of a game: those of another page of it, joined to this one. They redirect to the game's page. */
+export const gameSlugs = pgTable(
+  'game_slugs',
+  {
+    locale: text('locale').notNull(),
+    slug: text('slug').notNull(),
+    gameId: integer('game_id')
+      .notNull()
+      .references(() => games.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.locale, t.slug] }), index('game_slugs_game_idx').on(t.gameId)],
 );
 
 /** Designers and artists. */

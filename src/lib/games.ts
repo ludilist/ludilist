@@ -11,6 +11,7 @@ import {
   gameRatings,
   gamePublishers,
   games,
+  gameSlugs,
   gameTerms,
   gameTranslations,
   people,
@@ -26,6 +27,7 @@ import {
   isCatalogue,
   isPublisherSite,
   PUBLIC_SOURCES,
+  suppliesField,
   type EditionFormat,
   type EditionImage,
   type DataSource,
@@ -59,6 +61,8 @@ export type GameCard = {
   thumbnailUrl: string | null;
   /** Shown with an "Expansion" label in every list. */
   isExpansion: boolean;
+  /** Stands for a series of games, shown with a "Series" label. */
+  isSeries: boolean;
 };
 
 const cardColumns = {
@@ -72,6 +76,7 @@ const cardColumns = {
   minAge: games.minAge,
   thumbnailUrl: games.thumbnailUrl,
   isExpansion: sql<boolean>`${games.baseGameId} is not null`,
+  isSeries: sql<boolean>`${games.id} in (select box.series_id from ${games} box where box.series_id is not null)`,
   localTitle: gameTranslations.title,
 };
 
@@ -175,6 +180,23 @@ export async function listGames(
 /** A JSON array of what `query` returns, empty rather than null when it returns nothing. */
 const jsonList = <T>(query: SQL) => sql<T[]>`coalesce((${query}), '[]'::json)`;
 
+/** The slug and title of the game this column of an enclosing query names: the base of an expansion, the series of a box. */
+const linkedGame = (id: AnyColumn, locale: Locale) =>
+  sql<{ slug: string; title: string } | null>`(select json_build_object('slug', lt.slug, 'title', coalesce(lt.title, linked.name))
+    from ${games} linked join ${gameTranslations} lt on lt.game_id = linked.id and lt.locale = ${locale}
+    where linked.id = ${id})`;
+
+/** The cards of the games that `condition` picks among `tied`, oldest first: the expansions of a game, the boxes of a series. */
+const cardsOf = (condition: SQL, locale: Locale) =>
+  jsonList<Omit<GameCard, 'isExpansion' | 'isSeries'>>(
+    sql`select json_agg(json_build_object('slug', tt.slug, 'name', tied.name, 'title', coalesce(tt.title, tied.name),
+          'yearPublished', tied.year_published, 'minPlayers', tied.min_players, 'maxPlayers', tied.max_players,
+          'minPlaytime', tied.min_playtime, 'maxPlaytime', tied.max_playtime, 'minAge', tied.min_age, 'thumbnailUrl', tied.thumbnail_url)
+          order by tied.year_published nulls last, coalesce(tt.title, tied.name))
+        from ${games} tied join ${gameTranslations} tt on tt.game_id = tied.id and tt.locale = ${locale}
+        where ${condition}`,
+  );
+
 /**
  * A game by its slug in `locale`: the slug of another language does not match.
  * One query reads the whole page: its lists come as JSON arrays from correlated subqueries.
@@ -209,8 +231,11 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
       ),
       identifiers: jsonList<Identifier>(
         sql`select json_agg(json_build_object('source', gi.source, 'externalId', gi.external_id, 'url', sr.payload->>'url', 'publisherSite', sr.payload->'publisherSite',
+              'record', case when exists (select 1 from ${gameIdentifiers} twin
+                  where twin.game_id = gi.game_id and twin.source = gi.source and twin.external_id <> gi.external_id) then sr.payload end,
               'catalogue', case when c.slug is null then null
-                else json_build_object('name', c.name, 'website', c.website, 'receivedAt', c.received_at) end))
+                else json_build_object('name', c.name, 'website', c.website, 'receivedAt', c.received_at) end)
+                order by gi.joined, gi.source, gi.external_id)
             from ${gameIdentifiers} gi
             left join ${sourceRecords} sr on sr.source = gi.source and sr.external_id = gi.external_id
             left join ${catalogues} c on gi.source = 'catalogue-' || c.slug
@@ -227,17 +252,10 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
               order by ed.released desc nulls last, ed.edition_key)
             from ${gameEditions} ed where ed.game_id = ${games.id}`,
       ),
-      baseGame: sql<{ slug: string; title: string } | null>`(select json_build_object('slug', bt.slug, 'title', coalesce(bt.title, b.name))
-            from ${games} b join ${gameTranslations} bt on bt.game_id = b.id and bt.locale = ${locale}
-            where b.id = ${games.baseGameId})`,
-      expansions: jsonList<Omit<GameCard, 'isExpansion'>>(
-        sql`select json_agg(json_build_object('slug', et.slug, 'name', e.name, 'title', coalesce(et.title, e.name),
-              'yearPublished', e.year_published, 'minPlayers', e.min_players, 'maxPlayers', e.max_players,
-              'minPlaytime', e.min_playtime, 'maxPlaytime', e.max_playtime, 'minAge', e.min_age, 'thumbnailUrl', e.thumbnail_url)
-              order by e.year_published nulls last, coalesce(et.title, e.name))
-            from ${games} e join ${gameTranslations} et on et.game_id = e.id and et.locale = ${locale}
-            where e.base_game_id = ${games.id}`,
-      ),
+      baseGame: linkedGame(games.baseGameId, locale),
+      series: linkedGame(games.seriesId, locale),
+      expansions: cardsOf(sql`tied.base_game_id = ${games.id}`, locale),
+      boxes: cardsOf(sql`tied.series_id = ${games.id}`, locale),
     })
     .from(gameTranslations)
     .innerJoin(games, eq(games.id, gameTranslations.gameId))
@@ -273,8 +291,21 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
     eans,
     editions: found.editions,
     baseGame,
-    expansions: found.expansions.map((e): GameCard => ({ ...e, isExpansion: true })),
+    expansions: found.expansions.map((e): GameCard => ({ ...e, isExpansion: true, isSeries: false })),
+    series: found.series,
+    boxes: found.boxes.map((b): GameCard => ({ ...b, isExpansion: false, isSeries: false })),
   };
+}
+
+/** The slug of the game whose former address this is: the page of a duplicate joined to it redirects there. */
+export async function gameNamedAs(db: Db, locale: Locale, slug: string): Promise<string | undefined> {
+  const [row] = await db
+    .select({ slug: gameTranslations.slug })
+    .from(gameSlugs)
+    .innerJoin(gameTranslations, and(eq(gameTranslations.gameId, gameSlugs.gameId), eq(gameTranslations.locale, gameSlugs.locale)))
+    .where(and(eq(gameSlugs.locale, locale), eq(gameSlugs.slug, slug)))
+    .limit(1);
+  return row?.slug;
 }
 
 export type Game = NonNullable<Awaited<ReturnType<typeof getGame>>>;
@@ -320,6 +351,8 @@ type Identifier = {
   url: string | null;
   catalogue: { name: string; website: string; receivedAt: string } | null;
   publisherSite: SourceGame['publisherSite'] | null;
+  /** Only for a source with several records of the game (see `joinGames`): tells which of them supplied a value. */
+  record: SourceGame | null;
 };
 
 /** `receivedAt`: the day a catalogue was sent, or a publisher's website read. `gameUrl`: the game's own page on that website, when known. */
@@ -333,21 +366,32 @@ function citedSources(provenance: Record<string, DataSource>, identifiers: Ident
   return byPriority([...new Set(Object.values(provenance))], (source) => source).flatMap((source): CitedSource[] => {
     const fields = Object.keys(provenance).filter((field) => provenance[field] === source);
     if (source === 'ludilist') return [{ source, name: 'Ludilist', url: null, fields }];
-    if (isCatalogue(source)) {
-      const id = identifiers.find((i) => i.source === source);
-      const info = id?.catalogue;
-      const gameUrl = id?.url ?? undefined;
-      return info ? [{ source, name: info.name, url: gameUrl ?? info.website, fields, receivedAt: info.receivedAt, gameUrl }] : [];
-    }
-    if (isPublisherSite(source)) {
-      const id = identifiers.find((i) => i.source === source);
-      return id?.publisherSite && id.url
-        ? [{ source, name: id.publisherSite.name, url: id.url, fields, receivedAt: id.publisherSite.readAt, gameUrl: id.url }]
-        : [];
-    }
-    const id = identifiers.find((i) => i.source === source);
-    return id ? [{ source, name: PUBLIC_SOURCES[source].name, url: PUBLIC_SOURCES[source].url(id.externalId), fields }] : [];
+    const ids = identifiers.filter((i) => i.source === source);
+    const supplier = (field: string) => ids.find((i) => i.record && suppliesField(i.record, field)) ?? ids[0];
+    return ids.flatMap((id) =>
+      citedRecord(
+        source,
+        id,
+        fields.filter((field) => supplier(field) === id),
+      ),
+    );
   });
+}
+
+/** The citation of one record, for the fields it supplied. */
+function citedRecord(source: Exclude<SourceName, 'ludilist'>, id: Identifier, fields: string[]): CitedSource[] {
+  if (fields.length === 0) return [];
+  if (isCatalogue(source)) {
+    const info = id.catalogue;
+    const gameUrl = id.url ?? undefined;
+    return info ? [{ source, name: info.name, url: gameUrl ?? info.website, fields, receivedAt: info.receivedAt, gameUrl }] : [];
+  }
+  if (isPublisherSite(source)) {
+    return id.publisherSite && id.url
+      ? [{ source, name: id.publisherSite.name, url: id.url, fields, receivedAt: id.publisherSite.readAt, gameUrl: id.url }]
+      : [];
+  }
+  return [{ source, name: PUBLIC_SOURCES[source].name, url: PUBLIC_SOURCES[source].url(id.externalId), fields }];
 }
 
 /** BGG's rating, votes and rank, with the game's BGG page that must be linked wherever they are shown. */
