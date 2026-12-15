@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { t, type MessageKey } from '../src/i18n';
 
-// Relies only on the Ludilist games loaded by `pnpm db:seed`, as on CI.
+// Relies only on the Ludilist games loaded by `pnpm db:seed`, as on CI, and on the invented ones of `linked-games.ts`.
 
 test.describe('home page', () => {
   test('leads to the list of games', async ({ page }) => {
@@ -54,7 +54,10 @@ test.describe('search and criteria', () => {
   test('keeps only the games playable at the chosen player count, on a page left out of search engines', async ({ page }) => {
     await page.goto('/fr/jeux');
     await openCriteria(page);
-    await page.getByRole('group', { name: new RegExp(t('fr', 'game.players')) }).getByRole('radio', { name: '2', exact: true }).check();
+    await page
+      .getByRole('group', { name: new RegExp(t('fr', 'game.players')) })
+      .getByRole('radio', { name: '2', exact: true })
+      .check();
     await page.getByRole('button', { name: t('fr', 'filters.apply') }).click();
     await expect(page).toHaveURL('/fr/jeux?players=2');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
@@ -70,7 +73,11 @@ test.describe('search and criteria', () => {
   test('says when nothing matches, and clears the criteria', async ({ page }) => {
     await page.goto('/fr/jeux?q=zzzz');
     await expect(page.getByText(t('fr', 'filters.none'))).toBeVisible();
-    await page.getByRole('main').getByRole('link', { name: t('fr', 'filters.clear') }).last().click();
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: t('fr', 'filters.clear') })
+      .last()
+      .click();
     await expect(page).toHaveURL('/fr/jeux');
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   });
@@ -118,7 +125,10 @@ test.describe('game page', () => {
 test.describe('designer and publisher pages', () => {
   test('a designer named on a game page has a page that lists the game', async ({ page }) => {
     await page.goto('/fr/jeux/azul');
-    await page.getByRole('region', { name: t('fr', 'game.credits') }).getByRole('link', { name: 'Michael Kiesling' }).click();
+    await page
+      .getByRole('region', { name: t('fr', 'game.credits') })
+      .getByRole('link', { name: 'Michael Kiesling' })
+      .click();
     await expect(page).toHaveURL('/fr/auteurs/michael-kiesling');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Michael Kiesling');
     await expect(page.getByRole('main').getByRole('heading', { level: 3, name: /Azul/ })).toBeVisible();
@@ -209,5 +219,34 @@ test.describe('page cache', () => {
   test('should refuse to purge the cache without the secret', async ({ request }) => {
     expect((await request.post('/api/purge')).status()).toBe(401);
     expect((await request.post('/api/purge', { headers: { Authorization: 'Bearer guess' } })).status()).toBe(401);
+  });
+});
+
+test.describe('series', () => {
+  test('should present a series as one, with its games, each leading back to it, in every language', async ({ page }) => {
+    for (const [locale, games] of [
+      ['fr', '/fr/jeux'],
+      ['en', '/en/games'],
+    ] as const) {
+      await page.goto(`${games}/journey-test`);
+      const main = page.getByRole('main');
+      await expect(main.getByText(t(locale, 'game.series'), { exact: true })).toBeVisible();
+      const boxes = main.getByRole('region', { name: new RegExp(t(locale, 'game.boxes')) }).getByRole('heading', { level: 3 });
+      await expect(boxes).toHaveText([/Journey Test Animals/, /Journey Test Myths/]);
+
+      await boxes.first().click();
+      await expect(page).toHaveURL(`${games}/journey-test-animals`);
+      await expect(main.getByText(t(locale, 'game.fromSeries'))).toBeVisible();
+      await main.getByRole('link', { name: 'Journey Test', exact: true }).click();
+      await expect(page).toHaveURL(`${games}/journey-test`);
+    }
+  });
+});
+
+test.describe('former address', () => {
+  test('should lead for good to the page of the game', async ({ request }) => {
+    const response = await request.get('/fr/jeux/journey-test-ancien', { maxRedirects: 0 });
+    expect(response.status()).toBe(301);
+    expect(response.headers().location).toContain('/fr/jeux/journey-test-myths');
   });
 });

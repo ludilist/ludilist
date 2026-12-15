@@ -61,6 +61,8 @@ export type GameCard = {
   thumbnailUrl: string | null;
   /** Shown with an "Expansion" label in every list. */
   isExpansion: boolean;
+  /** Stands for a series of games, shown with a "Series" label. */
+  isSeries: boolean;
 };
 
 const cardColumns = {
@@ -74,6 +76,7 @@ const cardColumns = {
   minAge: games.minAge,
   thumbnailUrl: games.thumbnailUrl,
   isExpansion: sql<boolean>`${games.baseGameId} is not null`,
+  isSeries: sql<boolean>`${games.id} in (select box.series_id from ${games} box where box.series_id is not null)`,
   localTitle: gameTranslations.title,
 };
 
@@ -177,6 +180,23 @@ export async function listGames(
 /** A JSON array of what `query` returns, empty rather than null when it returns nothing. */
 const jsonList = <T>(query: SQL) => sql<T[]>`coalesce((${query}), '[]'::json)`;
 
+/** The slug and title of the game this column of an enclosing query names: the base of an expansion, the series of a box. */
+const linkedGame = (id: AnyColumn, locale: Locale) =>
+  sql<{ slug: string; title: string } | null>`(select json_build_object('slug', lt.slug, 'title', coalesce(lt.title, linked.name))
+    from ${games} linked join ${gameTranslations} lt on lt.game_id = linked.id and lt.locale = ${locale}
+    where linked.id = ${id})`;
+
+/** The cards of the games that `condition` picks among `tied`, oldest first: the expansions of a game, the boxes of a series. */
+const cardsOf = (condition: SQL, locale: Locale) =>
+  jsonList<Omit<GameCard, 'isExpansion' | 'isSeries'>>(
+    sql`select json_agg(json_build_object('slug', tt.slug, 'name', tied.name, 'title', coalesce(tt.title, tied.name),
+          'yearPublished', tied.year_published, 'minPlayers', tied.min_players, 'maxPlayers', tied.max_players,
+          'minPlaytime', tied.min_playtime, 'maxPlaytime', tied.max_playtime, 'minAge', tied.min_age, 'thumbnailUrl', tied.thumbnail_url)
+          order by tied.year_published nulls last, coalesce(tt.title, tied.name))
+        from ${games} tied join ${gameTranslations} tt on tt.game_id = tied.id and tt.locale = ${locale}
+        where ${condition}`,
+  );
+
 /**
  * A game by its slug in `locale`: the slug of another language does not match.
  * One query reads the whole page: its lists come as JSON arrays from correlated subqueries.
@@ -232,17 +252,10 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
               order by ed.released desc nulls last, ed.edition_key)
             from ${gameEditions} ed where ed.game_id = ${games.id}`,
       ),
-      baseGame: sql<{ slug: string; title: string } | null>`(select json_build_object('slug', bt.slug, 'title', coalesce(bt.title, b.name))
-            from ${games} b join ${gameTranslations} bt on bt.game_id = b.id and bt.locale = ${locale}
-            where b.id = ${games.baseGameId})`,
-      expansions: jsonList<Omit<GameCard, 'isExpansion'>>(
-        sql`select json_agg(json_build_object('slug', et.slug, 'name', e.name, 'title', coalesce(et.title, e.name),
-              'yearPublished', e.year_published, 'minPlayers', e.min_players, 'maxPlayers', e.max_players,
-              'minPlaytime', e.min_playtime, 'maxPlaytime', e.max_playtime, 'minAge', e.min_age, 'thumbnailUrl', e.thumbnail_url)
-              order by e.year_published nulls last, coalesce(et.title, e.name))
-            from ${games} e join ${gameTranslations} et on et.game_id = e.id and et.locale = ${locale}
-            where e.base_game_id = ${games.id}`,
-      ),
+      baseGame: linkedGame(games.baseGameId, locale),
+      series: linkedGame(games.seriesId, locale),
+      expansions: cardsOf(sql`tied.base_game_id = ${games.id}`, locale),
+      boxes: cardsOf(sql`tied.series_id = ${games.id}`, locale),
     })
     .from(gameTranslations)
     .innerJoin(games, eq(games.id, gameTranslations.gameId))
@@ -278,7 +291,9 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
     eans,
     editions: found.editions,
     baseGame,
-    expansions: found.expansions.map((e): GameCard => ({ ...e, isExpansion: true })),
+    expansions: found.expansions.map((e): GameCard => ({ ...e, isExpansion: true, isSeries: false })),
+    series: found.series,
+    boxes: found.boxes.map((b): GameCard => ({ ...b, isExpansion: false, isSeries: false })),
   };
 }
 

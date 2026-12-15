@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 // Runs against the production build: `pnpm build` first. On CI the preview server is already up and is reused.
 export default defineConfig({
   testDir: 'e2e',
+  globalSetup: './e2e/linked-games.ts',
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: 'http://localhost:4322', trace: 'retain-on-failure' },

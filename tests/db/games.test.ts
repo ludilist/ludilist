@@ -638,4 +638,57 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
       expect(rows.map((r) => r.slugs.fr)).toContain('premier-du-test-extension');
     });
   });
+
+  describe('series', () => {
+    let ids: number[];
+    const cardOf = (slug: string) => expect.objectContaining({ slug, isExpansion: false, isSeries: false });
+
+    beforeAll(async () => {
+      const [series] = await db.insert(games).values({ name: 'Set Test', yearPublished: 2018 }).returning({ id: games.id });
+      const seriesId = series!.id;
+      const boxes = await db
+        .insert(games)
+        .values([
+          { name: 'Set Test Zebras', yearPublished: 2019, seriesId },
+          { name: 'Set Test Myths', yearPublished: 2020, seriesId },
+          { name: 'Set Test Tales', yearPublished: 2019, seriesId },
+        ])
+        .returning({ id: games.id });
+      ids = [seriesId, ...boxes.map((b) => b.id)];
+      await db.insert(gameTranslations).values(
+        (['set-test', 'set-test-zebras', 'set-test-myths', 'set-test-tales'] as const).flatMap((slug, i) => [
+          { gameId: ids[i]!, locale: 'fr', slug, title: i === 0 ? 'Série du test' : null },
+          { gameId: ids[i]!, locale: 'en', slug },
+        ]),
+      );
+    });
+    afterAll(async () => {
+      await db.delete(games).where(inArray(games.id, ids));
+    });
+
+    it('should list the boxes of a series on its page, oldest first, then by title', async () => {
+      const game = await getGame(db, 'fr', 'set-test');
+      expect(game?.series).toBeNull();
+      expect(game?.boxes).toEqual([cardOf('set-test-tales'), cardOf('set-test-zebras'), cardOf('set-test-myths')]);
+      expect(game?.expansions).toEqual([]);
+    });
+
+    it("should lead a box to its series, under the series' title in the reader's language, still in a single query", async () => {
+      const inFrench = await getGame(db, 'fr', 'set-test-myths');
+      expect(inFrench?.series).toEqual({ slug: 'set-test', title: 'Série du test' });
+      expect(inFrench?.boxes).toEqual([]);
+      expect((await getGame(db, 'en', 'set-test-myths'))?.series).toEqual({ slug: 'set-test', title: 'Set Test' });
+      expect(await counter.queriesOf((counted) => getGame(counted, 'fr', 'set-test-myths'))).toBe(1);
+    });
+
+    it('should label a series in the game lists, and only it, its boxes staying listed', async () => {
+      const { items } = await listGames(db, 'en', 1, { q: 'set test' });
+      expect(Object.fromEntries(items.map((g) => [g.slug, g.isSeries]))).toEqual({
+        'set-test': true,
+        'set-test-zebras': false,
+        'set-test-myths': false,
+        'set-test-tales': false,
+      });
+    });
+  });
 });
