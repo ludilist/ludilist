@@ -102,7 +102,7 @@ export type ImageCredit =
     };
 
 /** What a publisher's image shows, in the order the gallery shows them. */
-export const IMAGE_TAGS = ['box-front', 'box-back', 'box-3d', 'contents', 'in-play'] as const;
+export const IMAGE_TAGS = ['box-front', 'box-3d', 'box-back', 'contents', 'in-play'] as const;
 export type ImageTag = (typeof IMAGE_TAGS)[number];
 
 /** One of an edition's or a game's images, hosted by Ludilist: a WebP at most 1200 px wide, its 640 px copy for phones and its 160 px thumbnail. */
