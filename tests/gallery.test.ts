@@ -36,9 +36,14 @@ describe('gallery', () => {
         image('box-3d', 'right'),
       ],
     });
-    expect(gallery([shuffled]).map((i) => i.tag)).toEqual(['box-front', 'box-back', 'box-3d', 'box-3d', 'contents', 'in-play', 'in-play']);
-    expect(urls([shuffled])).toEqual(['front.webp', 'back.webp', 'left.webp', 'right.webp', 'eclate.webp', 'game-1.webp', 'game-2.webp']);
+    expect(gallery([shuffled]).map((i) => i.tag)).toEqual(['box-front', 'box-3d', 'box-3d', 'box-back', 'contents', 'in-play', 'in-play']);
+    expect(urls([shuffled])).toEqual(['front.webp', 'left.webp', 'right.webp', 'back.webp', 'eclate.webp', 'game-1.webp', 'game-2.webp']);
     expect(gallery([shuffled]).every((i) => i.other === null && i.editionKey === '1')).toBe(true);
+  });
+
+  it('starts with the 3D view, never the back, of a box without a front', () => {
+    const noFront = edition('1', { images: [image('box-back', 'back'), image('contents', 'contents'), image('box-3d', 'box')] });
+    expect(urls([noFront])).toEqual(['box.webp', 'back.webp', 'contents.webp']);
   });
 
   it('should take the images of an edition without a barcode', () => {
