@@ -115,6 +115,8 @@ export type EditionImage = {
   height: number;
   /** The box shown is known to be the publisher's current one, not the edition the game's year refers to. */
   otherEdition?: true;
+  /** The box's language, when it is that of a translation by another publisher than the game's first. */
+  language?: string;
 };
 
 /** A box format other than the standard one; null on an edition means the standard box. */
