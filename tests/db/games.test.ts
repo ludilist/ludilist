@@ -620,7 +620,7 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
 
     it("should link an expansion's page to its base game, still in a single query", async () => {
       const expansion = await getGame(db, 'fr', 'premier-du-test-extension');
-      expect(expansion?.baseGame).toEqual({ slug: 'premier-du-test', title: 'Premier du test' });
+      expect(expansion?.baseGame).toMatchObject({ slug: 'premier-du-test', title: 'Premier du test' });
       expect(expansion?.expansions).toEqual([]);
       expect(await counter.queriesOf((counted) => getGame(counted, 'fr', 'premier-du-test-extension'))).toBe(1);
     });
@@ -675,9 +675,9 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
 
     it("should lead a box to its series, under the series' title in the reader's language, still in a single query", async () => {
       const inFrench = await getGame(db, 'fr', 'set-test-myths');
-      expect(inFrench?.series).toEqual({ slug: 'set-test', title: 'Série du test' });
+      expect(inFrench?.series).toMatchObject({ slug: 'set-test', title: 'Série du test' });
       expect(inFrench?.boxes).toEqual([]);
-      expect((await getGame(db, 'en', 'set-test-myths'))?.series).toEqual({ slug: 'set-test', title: 'Set Test' });
+      expect((await getGame(db, 'en', 'set-test-myths'))?.series).toMatchObject({ slug: 'set-test', title: 'Set Test' });
       expect(await counter.queriesOf((counted) => getGame(counted, 'fr', 'set-test-myths'))).toBe(1);
     });
 

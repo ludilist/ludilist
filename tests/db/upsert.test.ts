@@ -133,6 +133,18 @@ describe.skipIf(!process.env.DATABASE_URL)('saveSourceGame (real database)', () 
       expect((await changedAt(gameId)).getFullYear()).toBeGreaterThan(2020);
     });
 
+    it('should move the date of the last change of an expansion when its base game arrives', async () => {
+      const expansionId = (await saveSourceGame(db, record({ externalId: id(84), name: 'Upsert Test Waiting', expansionOf: id(83) })))!;
+      await db
+        .update(games)
+        .set({ changedAt: new Date('2020-01-01') })
+        .where(eq(games.id, expansionId));
+
+      await saveSourceGame(db, record({ externalId: id(83) }));
+
+      expect((await changedAt(expansionId)).getFullYear()).toBeGreaterThan(2020);
+    });
+
     it('should not move the date of a game merged before the fingerprint existed, only record its fingerprint', async () => {
       const gameId = (await saveSourceGame(db, record({ externalId: id(82) })))!;
       await db

@@ -14,6 +14,6 @@ export const GET: APIRoute = async ({ site, locals, params, cache }) => {
     paths: Object.fromEntries(locales.map((l) => [l, paths.game(l, g.slugs[l])])) as Record<Locale, string>,
     lastModified: g.changedAt,
   }));
-  cachePage(cache);
+  cachePage(cache, ['sitemaps']);
   return xmlResponse(renderUrlset(site!, entries));
 };

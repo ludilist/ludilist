@@ -262,7 +262,7 @@ Every game page must be findable on Google in every language and display in unde
 
 **Performance**
 
-- Pages served as HTML from the cache (CDN), with no browser-side JavaScript. Pages and sitemaps stay cached for a week (`src/lib/cache.ts`), as the data only changes with an import or a deployment; every cached response carries the `pages` tag, and the end of every production import or data load and every deployment empty the whole cache through `POST /api/purge`, authorized by the `PURGE_TOKEN` Worker secret. Few renders also keep the database idle most of the time.
+- Pages served as HTML from the cache (CDN), with no browser-side JavaScript. Pages and sitemaps stay cached for a week (`src/lib/cache.ts`), as the data only changes with an import or a deployment; every cached response carries the `pages` tag, and the weekly import and every deployment empty the whole cache through `POST /api/purge`, authorized by the `PURGE_TOKEN` Worker secret. A data load purges only the pages it changed: a page also carries the tag of each game it shows (`game:<id>`), and a designer or publisher page its own (`person:<id>`, `publisher:<id>`); `pnpm purge:changed` notes the games before the load, then purges the tags of those changed, added or deleted (`games.changed_at`), with the game lists and the sitemaps. Few renders also keep the database idle most of the time.
 - Resized images, lazy loading, fixed dimensions to avoid layout shifts.
 - Mobile Lighthouse ≥ 95 in all 4 categories, checked by CI (on `main`, and on every PR that touches the site) as the median of 3 runs after a warm-up run; Core Web Vitals in the green (LCP < 2.5 s, CLS < 0.1, INP < 200 ms).
 - Measured at the end of v0: 100 in all 4 categories on a game page (LCP 0.9 s, CLS 0).

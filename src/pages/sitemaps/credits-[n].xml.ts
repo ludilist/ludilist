@@ -13,6 +13,6 @@ export const GET: APIRoute = async ({ site, locals, params, cache }) => {
   const entries = rows.map(({ kind, slug }) => ({
     paths: Object.fromEntries(locales.map((l) => [l, kind === 'designer' ? paths.designer(l, slug) : paths.publisher(l, slug)])) as Record<Locale, string>,
   }));
-  cachePage(cache);
+  cachePage(cache, ['sitemaps']);
   return xmlResponse(renderUrlset(site!, entries));
 };

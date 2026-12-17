@@ -16,6 +16,6 @@ export const GET: APIRoute = async ({ site, locals, cache }) => {
     ...Array.from({ length: chunks }, (_, i) => `/sitemaps/games-${i + 1}.xml`),
     ...Array.from({ length: Math.ceil(credits / SITEMAP_CHUNK) }, (_, i) => `/sitemaps/credits-${i + 1}.xml`),
   ];
-  cachePage(cache);
+  cachePage(cache, ['sitemaps']);
   return xmlResponse(renderIndex(site!, files));
 };

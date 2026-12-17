@@ -162,14 +162,15 @@ export async function mergeGame(tx: Tx, gameId: number) {
   // The date of the last change moves only when the merge gives another result; a game merged before fingerprints
   // existed just gets one, as its last change is not known.
   const mergeHash = createHash('sha256').update(JSON.stringify(merged)).digest('hex');
-  const [current] = await tx.select({ mergeHash: games.mergeHash }).from(games).where(eq(games.id, gameId));
+  const [current] = await tx.select({ mergeHash: games.mergeHash, baseGameId: games.baseGameId }).from(games).where(eq(games.id, gameId));
   const now = new Date();
-  const changed = current?.mergeHash != null && current.mergeHash !== mergeHash;
+  const baseGameId = await baseGameOf(tx, expansionOf, merged.provenance.baseGame, gameId);
+  const changed = current?.mergeHash != null && (current.mergeHash !== mergeHash || current.baseGameId !== baseGameId);
   await tx
     .update(games)
     .set({
       ...facts,
-      baseGameId: await baseGameOf(tx, expansionOf, merged.provenance.baseGame, gameId),
+      baseGameId,
       images: merged.images ?? [],
       provenance: merged.provenance,
       updatedAt: now,
@@ -253,7 +254,7 @@ async function baseGameOf(tx: Tx, base: string | undefined, source: DataSource |
  */
 async function linkWaitingExpansions(tx: Tx, gameId: number, source: 'wikidata' | 'bgg', baseId: string) {
   await tx.execute(sql`
-    update ${games} set base_game_id = ${gameId}
+    update ${games} set base_game_id = ${gameId}, changed_at = now()
     where ${games.baseGameId} is null and ${games.id} <> ${gameId} and ${games.id} in (
       select gi.game_id from ${gameIdentifiers} gi
       join ${sourceRecords} sr on sr.source = gi.source and sr.external_id = gi.external_id
