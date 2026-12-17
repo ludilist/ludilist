@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FILTER_PARAMS } from '../src/lib/filters';
-import { gameMetaDescription, imageAlt, imageJsonLd, robotsTxt, serializeJsonLd } from '../src/lib/seo';
+import { gameMetaDescription, imageAlt, imageJsonLd, robotsTxt, sameAsPages, serializeJsonLd } from '../src/lib/seo';
 
 describe('serializeJsonLd', () => {
   it('cannot close the surrounding script tag, even with a hostile game name', () => {
@@ -85,9 +85,26 @@ describe('imageJsonLd', () => {
     });
   });
 
+  it("should credit a box from a shop's page to its publisher, without sending to the shop for a license", () => {
+    const credit = { from: 'publisher', name: 'Éditions Exemple', pageUrl: 'https://boutique.example/quarto', fromShop: true } as const;
+    expect(imageJsonLd(url, credit)).toMatchObject({ copyrightNotice: '© Éditions Exemple' });
+    expect(imageJsonLd(url, credit)).not.toHaveProperty('acquireLicensePage');
+  });
+
   it('should show a Wikipedia box as a bare address, without claiming a license or a creator', () => {
     expect(imageJsonLd(url, { from: 'wikipedia', pageUrl: 'https://en.wikipedia.org/wiki/File:Box.jpg' })).toBe(url);
     expect(imageJsonLd(url, null)).toBe(url);
+  });
+});
+
+describe('sameAsPages', () => {
+  it("should leave out a shop's page, which sells the game", () => {
+    const sources = [
+      { source: 'bgg', url: 'https://boardgamegeek.com/boardgame/1' },
+      { source: 'ludilist', url: null },
+      { source: 'shop-exemple', url: 'https://boutique.example/quarto' },
+    ];
+    expect(sameAsPages(sources)).toEqual(['https://boardgamegeek.com/boardgame/1']);
   });
 });
 

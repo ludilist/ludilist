@@ -317,6 +317,15 @@ describe('mergeRecords', () => {
         expect(mergeRecords([site, record({ source: other, name: 'Exemple' })]).provenance.name).toBe(other);
     });
 
+    it("should come before a shop's box, which shows only on a game without any other image", () => {
+      const shop = record({ source: 'shop-exemple', name: 'EXEMPLE (shop)', imageUrl: 'https://images.example/shop.webp', images: [image('box-3d')] });
+      for (const other of [site, wikidata, record({ source: 'wikipedia-fr', imageUrl: 'https://upload.wikimedia.org/photo.jpg' })])
+        expect(mergeRecords([shop, other]).provenance.image).toBe(other.source);
+      const alone = mergeRecords([shop, record({ source: 'bgg', name: 'Exemple' })]);
+      expect(alone.provenance).toMatchObject({ image: 'shop-exemple', name: 'bgg' });
+      expect(alone.images).toEqual([image('box-3d')]);
+    });
+
     it('should leave the merge of every other game as it was, so that its last change does not move', () => {
       expect('images' in mergeRecords([wikidata])).toBe(false);
     });
