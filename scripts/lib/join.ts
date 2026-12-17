@@ -57,6 +57,8 @@ async function joinOne(tx: Tx, keep: GameRef, join: GameRef): Promise<keyof Join
 
   await tx.delete(games).where(eq(games.id, other.id));
   await mergeGame(tx, kept.id);
+  // Its page gains the other's expansions and links, which the merge does not see.
+  await tx.update(games).set({ changedAt: new Date() }).where(eq(games.id, kept.id));
   return 'joined';
 }
 
