@@ -121,4 +121,19 @@ describe("gallery of a game whose images come from a publisher's website", () =>
     expect(imageCaption(box!, 'en')).toBe('Box front · current edition');
     expect(imageCaption(contents!, 'fr')).toBe('Contenu');
   });
+
+  it("should name the language of a translated box, unless it is the reader's", () => {
+    const [polish, reprint] = gallery(
+      [],
+      [
+        { ...image('box-front', 'polish'), language: 'pl' },
+        { ...image('box-3d', 'reprint'), language: 'pl', otherEdition: true },
+      ],
+    );
+    expect(imageCaption(polish!, 'fr')).toBe('Face de la boîte · polonais');
+    expect(imageCaption(reprint!, 'en')).toContain('Polish · current edition');
+    const [french] = gallery([], [{ ...image('box-front', 'french'), language: 'fr' }]);
+    expect(imageCaption(french!, 'fr')).toBe('Face de la boîte');
+    expect(imageCaption(french!, 'en')).toBe('Box front · French');
+  });
 });

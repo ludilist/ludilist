@@ -55,13 +55,15 @@ export function gallery(editions: GalleryEdition[], own: EditionImage[] = []): G
 
 /**
  * What an image shows ("Face de la boîte"), and for another box what sets it apart: its format, else its languages, else
- * its year; or that it is the publisher's current edition.
+ * its year; or that it is the publisher's current edition, or a translation in another language than the reader's.
  */
 export function imageCaption(image: GalleryImage, locale: Locale): string {
   const tag = t(locale, `game.imageTag.${image.tag}`);
-  if (image.otherEdition) return `${tag} · ${t(locale, 'game.currentEdition')}`;
-  if (!image.other) return tag;
   const languages = new Intl.DisplayNames([locale], { type: 'language' });
+  if (!image.other) {
+    const translation = image.language && image.language !== locale ? languages.of(image.language) : undefined;
+    return [tag, translation, image.otherEdition && t(locale, 'game.currentEdition')].filter(Boolean).join(' · ');
+  }
   const { format, released } = image.other;
   const apart = format
     ? t(locale, `edition.format.${format}`)
