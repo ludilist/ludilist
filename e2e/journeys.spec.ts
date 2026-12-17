@@ -216,6 +216,20 @@ test.describe('page cache', () => {
     expect(response.headers()['cache-tag']?.split(',')).toContain('pages');
   });
 
+  test('should tag a game page and its designer page with the games they show, so that a data load purges only those', async ({ page, request }) => {
+    const tagsOf = async (path: string) => (await request.get(path)).headers()['cache-tag']?.split(',') ?? [];
+    await page.goto('/fr/jeux');
+    const gamePath = (await page.locator('main a[href^="/fr/jeux/"]').first().getAttribute('href'))!;
+    const gameTag = (await tagsOf(gamePath)).find((tag) => tag.startsWith('game:'))!;
+
+    await page.goto(gamePath);
+    const designerPath = (await page.locator('a[href^="/fr/auteurs/"]').first().getAttribute('href'))!;
+    const designerTags = await tagsOf(designerPath);
+    expect(designerTags).toContain(gameTag);
+    expect(designerTags).toContainEqual(expect.stringMatching(/^person:\d+$/));
+    expect(designerTags).not.toContain('games');
+  });
+
   test('should refuse to purge the cache without the secret', async ({ request }) => {
     expect((await request.post('/api/purge')).status()).toBe(401);
     expect((await request.post('/api/purge', { headers: { Authorization: 'Bearer guess' } })).status()).toBe(401);

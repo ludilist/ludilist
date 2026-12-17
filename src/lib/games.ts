@@ -49,6 +49,7 @@ export const isIndexable = (game: { yearPublished: number | null; minPlayers: nu
 export const indexableGames = and(isNotNull(games.minPlayers), or(isNotNull(games.yearPublished), isNotNull(games.baseGameId)));
 
 export type GameCard = {
+  id: number;
   slug: string;
   name: string;
   title: string;
@@ -66,6 +67,7 @@ export type GameCard = {
 };
 
 const cardColumns = {
+  id: games.id,
   slug: gameTranslations.slug,
   name: games.name,
   yearPublished: games.yearPublished,
@@ -182,14 +184,14 @@ const jsonList = <T>(query: SQL) => sql<T[]>`coalesce((${query}), '[]'::json)`;
 
 /** The slug and title of the game this column of an enclosing query names: the base of an expansion, the series of a box. */
 const linkedGame = (id: AnyColumn, locale: Locale) =>
-  sql<{ slug: string; title: string } | null>`(select json_build_object('slug', lt.slug, 'title', coalesce(lt.title, linked.name))
+  sql<{ id: number; slug: string; title: string } | null>`(select json_build_object('id', linked.id, 'slug', lt.slug, 'title', coalesce(lt.title, linked.name))
     from ${games} linked join ${gameTranslations} lt on lt.game_id = linked.id and lt.locale = ${locale}
     where linked.id = ${id})`;
 
 /** The cards of the games that `condition` picks among `tied`, oldest first: the expansions of a game, the boxes of a series. */
 const cardsOf = (condition: SQL, locale: Locale) =>
   jsonList<Omit<GameCard, 'isExpansion' | 'isSeries'>>(
-    sql`select json_agg(json_build_object('slug', tt.slug, 'name', tied.name, 'title', coalesce(tt.title, tied.name),
+    sql`select json_agg(json_build_object('id', tied.id, 'slug', tt.slug, 'name', tied.name, 'title', coalesce(tt.title, tied.name),
           'yearPublished', tied.year_published, 'minPlayers', tied.min_players, 'maxPlayers', tied.max_players,
           'minPlaytime', tied.min_playtime, 'maxPlaytime', tied.max_playtime, 'minAge', tied.min_age, 'thumbnailUrl', tied.thumbnail_url)
           order by tied.year_published nulls last, coalesce(tt.title, tied.name))

@@ -19,6 +19,7 @@
     "import:wikipedia": "tsx --env-file-if-exists=.env scripts/wikipedia-import.ts",
     "import:publishers": "tsx --env-file-if-exists=.env scripts/publishers-import.ts",
     "merge": "tsx --env-file-if-exists=.env scripts/merge.ts",
+    "purge:changed": "tsx --env-file-if-exists=.env scripts/purge-changed.ts",
     "report:gaps": "tsx --env-file-if-exists=.env scripts/report-gaps.ts"
   },
   "dependencies": {

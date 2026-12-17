@@ -4,10 +4,40 @@ import type { CacheOptions } from 'astro';
 export const SITE_TAG = 'pages';
 
 /**
- * A week, as the data only changes with an import or a deployment: the import and every deployment purge the cache
- * (`/api/purge`), and a day of stale-while-revalidate keeps pages served while they are rendered again.
+ * A week, as the data only changes with an import or a deployment. Both purge the cache (`/api/purge`): a data load the
+ * pages it changed, the weekly import and a deployment the whole site. A day of stale-while-revalidate keeps pages served while they are rendered again.
  */
 export const PAGE_CACHE = { maxAge: 7 * 86_400, swr: 86_400 } as const;
+
+type Shown = { id: number };
+const gameTags = (games: Shown[]) => [...new Set(games.map((g) => `game:${g.id}`))];
+
+/** Tags of a game page: every game it shows, so that a change to any of them purges it. */
+export const gamePageTags = (game: Shown & { baseGame: Shown | null; series: Shown | null; expansions: Shown[]; boxes: Shown[] }): string[] =>
+  gameTags([game, ...[game.baseGame, game.series].filter((g) => g !== null), ...game.expansions, ...game.boxes]);
+
+/** Tags of a designer or publisher page: its own, for the games it gains, and those of the games it lists. */
+export const creditPageTags = (kind: 'designer' | 'publisher', id: number, games: Shown[]): string[] => [
+  `${kind === 'designer' ? 'person' : 'publisher'}:${id}`,
+  ...gameTags(games),
+];
+
+/** Cloudflare purges at most 100 tags per call. */
+export const MAX_PURGE_TAGS = 100;
+const PURGEABLE_TAG = /^(games|sitemaps|(game|person|publisher):\d+)$/;
+
+/** The tags a purge request asks for: the whole site without a body, null when the body is not a list of known tags. */
+export function purgeTagsOf(body: string): string[] | null {
+  if (body === '') return [SITE_TAG];
+  let tags: unknown;
+  try {
+    tags = (JSON.parse(body) as { tags?: unknown } | null)?.tags;
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(tags) || tags.length === 0 || tags.length > MAX_PURGE_TAGS) return null;
+  return tags.every((tag) => typeof tag === 'string' && PURGEABLE_TAG.test(tag)) ? tags : null;
+}
 
 /** Caches the current response for a week, with the site tag and the page's own tags. */
 export function cachePage(cache: { set(options: CacheOptions): void }, tags: string[] = []): void {
