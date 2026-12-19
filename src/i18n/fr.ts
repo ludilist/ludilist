@@ -32,6 +32,7 @@ export const fr = {
   'credit.published': 'Auteurs publiés',
   'credit.asArtist': 'Comme illustrateur',
   'credit.sourceNote': 'Les noms et les jeux viennent des fiches de jeu ; chaque fiche cite ses sources.',
+  'credit.formerly': 'Anciennement',
   'credit.country': 'Pays',
   'credit.founded': 'Création',
   'credit.dissolved': 'Fin d’activité',

@@ -7,7 +7,7 @@ import { words } from '../../src/lib/wikipedia/publishers';
 
 const { gamePublishers, publisherNames, publishers } = schema;
 type Db = NodePgDatabase<typeof schema>;
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 type Row = typeof publishers.$inferSelect;
 
 async function findBy(tx: Tx, where: ReturnType<typeof eq>): Promise<Row | undefined> {
@@ -61,8 +61,9 @@ export async function upsertPublisher(tx: Tx, ref: NamedRef): Promise<number> {
   if (!row && bySlug && (!ref.bggId || bySlug.bggId === null || bySlug.bggId === ref.bggId) && (!ref.wikidata || bySlug.wikidataId === null)) row = bySlug;
 
   if (row) {
-    // Only a source that knows the publisher's ids renames it: a bare name may be any of its spellings.
-    const known = Boolean(ref.wikidata || (ref.bggId && row.bggId === ref.bggId));
+    // Only a source that knows the publisher's ids renames it: a bare name may be any of its spellings. None renames a
+    // publisher of the list of renames, which holds its name.
+    const known = row.formerNames === null && Boolean(ref.wikidata || (ref.bggId && row.bggId === ref.bggId));
     const update = {
       ...(known ? { name: ref.name } : {}),
       ...(ref.wikidata && !row.wikidataId ? { wikidataId: ref.wikidata } : {}),
@@ -80,21 +81,31 @@ export async function upsertPublisher(tx: Tx, ref: NamedRef): Promise<number> {
   return row!.id;
 }
 
+/** Credits to a publisher the games of another one, which keeps them until its row is deleted. */
+export async function copyGames(tx: Tx, from: number, into: number) {
+  await tx.execute(sql`
+    insert into ${gamePublishers} (game_id, publisher_id)
+    select game_id, ${into} from ${gamePublishers} where publisher_id = ${from}
+    on conflict do nothing`);
+}
+
 /**
  * Folds into a Wikidata publisher the rows named like one of its other names ("Kosmos" into Franckh-Kosmos):
  * their games move over and the row is deleted, its slug now leading to the publisher's page.
- * Returns the number of rows folded.
+ * A publisher of the list of renames is never folded: a person chose its page. Returns the number of rows folded.
  */
 export async function foldPublishers(db: Db): Promise<number> {
   return db.transaction(async (tx) => {
     // A name with exactly the significant words of one Wikidata publisher ("Zoch" for Zoch Verlag) is one of its names.
-    const all = await tx.select({ id: publishers.id, slug: publishers.slug, name: publishers.name, wikidataId: publishers.wikidataId }).from(publishers);
+    const all = await tx
+      .select({ id: publishers.id, slug: publishers.slug, name: publishers.name, wikidataId: publishers.wikidataId, formerNames: publishers.formerNames })
+      .from(publishers);
     const tiedByWords = new Map<string, number | null>();
     for (const p of all.filter((p) => p.wikidataId)) {
       const key = words(p.name).join(' ');
       if (key) tiedByWords.set(key, tiedByWords.has(key) && tiedByWords.get(key) !== p.id ? null : p.id);
     }
-    for (const p of all.filter((p) => !p.wikidataId)) {
+    for (const p of all.filter((p) => !p.wikidataId && p.formerNames === null)) {
       const into = tiedByWords.get(words(p.name).join(' '));
       if (into) await tx.insert(publisherNames).values({ slug: p.slug, publisherId: into }).onConflictDoNothing();
     }
@@ -102,18 +113,23 @@ export async function foldPublishers(db: Db): Promise<number> {
       .select({ id: publishers.id, into: publisherNames.publisherId })
       .from(publishers)
       .innerJoin(publisherNames, eq(publisherNames.slug, publishers.slug))
-      .where(and(isNull(publishers.wikidataId), isNotNull(publisherNames.publisherId), ne(publisherNames.publisherId, publishers.id)));
+      .where(
+        and(
+          isNull(publishers.wikidataId),
+          isNull(publishers.formerNames),
+          isNotNull(publisherNames.publisherId),
+          ne(publisherNames.publisherId, publishers.id),
+        ),
+      );
     for (const { id, into } of duplicates) {
-      await tx.execute(sql`
-        insert into ${gamePublishers} (game_id, publisher_id)
-        select game_id, ${into} from ${gamePublishers} where publisher_id = ${id}
-        on conflict do nothing`);
+      await copyGames(tx, id, into!);
       await tx.delete(publishers).where(eq(publishers.id, id));
     }
     // Rows left without any game are no page: their names stay with their publisher.
     await tx.delete(publishers).where(
       and(
         isNull(publishers.wikidataId),
+        isNull(publishers.formerNames),
         notExists(
           tx
             .select({ one: sql`1` })
