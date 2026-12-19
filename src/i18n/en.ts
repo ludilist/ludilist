@@ -165,6 +165,7 @@ export const en: Dictionary = {
   'game.sourceNote.wikipedia-fr': 'Facts only; the article’s text is not copied.',
   'game.sourceNote.catalogue': 'Catalogue sent by the publisher on {date}.',
   'game.sourceNote.site': 'Images from the publisher’s website, read on {date}.',
+  'game.sourceNote.shop': 'Box image, read on the game’s page in this shop on {date}.',
   'game.sourceNote.ludilist': 'Summaries and translations under CC BY-SA 4.0.',
   'game.recordedOn': 'Recorded on {date}',
   'game.metaDescription': '{name}: {facts}. Designers, publishers and useful links.',

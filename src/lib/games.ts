@@ -26,6 +26,7 @@ import {
   byPriority,
   isCatalogue,
   isPublisherSite,
+  isShop,
   PUBLIC_SOURCES,
   suppliesField,
   type EditionFormat,
@@ -346,7 +347,7 @@ export function sortContentForLocale<T extends { locale: string; kind: ContentKi
   );
 }
 
-/** A game's id in a source; for a catalogue, the publisher who sent it (table `catalogues`); for a publisher's website, its name and the day it was read. */
+/** A game's id in a source; for a catalogue, the publisher who sent it (table `catalogues`); for a publisher's website or a shop, its name and the day it was read. */
 type Identifier = {
   source: SourceName;
   externalId: string;
@@ -357,7 +358,7 @@ type Identifier = {
   record: SourceGame | null;
 };
 
-/** `receivedAt`: the day a catalogue was sent, or a publisher's website read. `gameUrl`: the game's own page on that website, when known. */
+/** `receivedAt`: the day a catalogue was sent, or a publisher's website or a shop read. `gameUrl`: the game's own page on that website, when known. */
 type CitedSource = { source: DataSource; name: string; url: string | null; fields: string[]; receivedAt?: string; gameUrl?: string };
 
 /**
@@ -388,7 +389,7 @@ function citedRecord(source: Exclude<SourceName, 'ludilist'>, id: Identifier, fi
     const gameUrl = id.url ?? undefined;
     return info ? [{ source, name: info.name, url: gameUrl ?? info.website, fields, receivedAt: info.receivedAt, gameUrl }] : [];
   }
-  if (isPublisherSite(source)) {
+  if (isPublisherSite(source) || isShop(source)) {
     return id.publisherSite && id.url
       ? [{ source, name: id.publisherSite.name, url: id.url, fields, receivedAt: id.publisherSite.readAt, gameUrl: id.url }]
       : [];

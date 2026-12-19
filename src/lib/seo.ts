@@ -1,6 +1,6 @@
 import { t, type Locale } from '../i18n';
 import { FILTER_PARAMS } from './filters';
-import type { ImageCredit } from './sources';
+import { isShop, type ImageCredit } from './sources';
 
 const unsafe: Record<string, string> = {
   '<': '\\u003c',
@@ -37,7 +37,7 @@ export function robotsTxt(site: URL): string {
 /**
  * A game image for JSON-LD, with what Google reads as image metadata. A Wikipedia box stays a bare address:
  * its rights stay with its holder, unnamed. A publisher's image is all rights reserved (shown with its consent),
- * so it has no `license`; its page is where to ask for one.
+ * so it has no `license`; its page is where to ask for one, unless it is a shop's.
  */
 export function imageJsonLd(imageUrl: string, credit: ImageCredit | null): string | Record<string, unknown> {
   if (credit?.from === 'commons') {
@@ -57,11 +57,15 @@ export function imageJsonLd(imageUrl: string, credit: ImageCredit | null): strin
       creator: { '@type': 'Organization', name: credit.name },
       creditText: notice,
       copyrightNotice: notice,
-      ...(credit.pageUrl && { acquireLicensePage: credit.pageUrl }),
+      ...(credit.pageUrl && !credit.fromShop && { acquireLicensePage: credit.pageUrl }),
     };
   }
   return imageUrl;
 }
+
+/** The pages about the same game elsewhere, for JSON-LD: a shop's sells the game, it does not identify it. */
+export const sameAsPages = (sources: { source: string; url: string | null }[]): string[] =>
+  sources.flatMap((s) => (s.url && !isShop(s.source) ? [s.url] : []));
 
 /**
  * A game page's description when Ludilist has no summary for it: name and year, then only the facts the game has.

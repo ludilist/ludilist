@@ -10,8 +10,8 @@ import { formatDate, formatNumber, formatRank, locales, paths, t, type Locale, t
 import { formatAge, formatDuration, formatPlayers, summaryParagraphs } from '../lib/format';
 import { isIndexable, type Game } from '../lib/games';
 import { gallery, imageCaption, STICKER_SIZES } from '../lib/gallery';
-import { gameMetaDescription, imageJsonLd } from '../lib/seo';
-import { isCatalogue, isPublisherSite } from '../lib/sources';
+import { gameMetaDescription, imageJsonLd, sameAsPages } from '../lib/seo';
+import { isCatalogue, isPublisherSite, isShop } from '../lib/sources';
 import { ageTrack, playersTrack, playtimeTrack } from '../lib/tracks';
 
 interface Props {
@@ -85,7 +85,9 @@ const sourceNote = (source: (typeof game.sources)[number]) =>
     ? t(locale, 'game.sourceNote.catalogue', { date: formatDate(locale, new Date(source.receivedAt!)) })
     : isPublisherSite(source.source)
       ? t(locale, 'game.sourceNote.site', { date: formatDate(locale, new Date(source.receivedAt!)) })
-      : t(locale, `game.sourceNote.${source.source}`);
+      : isShop(source.source)
+        ? t(locale, 'game.sourceNote.shop', { date: formatDate(locale, new Date(source.receivedAt!)) })
+        : t(locale, `game.sourceNote.${source.source}`);
 // BGG's own figures, as BGG shows them (the average to one decimal), always with a link to the game's BGG page.
 const bgg = game.bggRating;
 const bggFigures = bgg
@@ -96,7 +98,7 @@ const bggFigures = bgg
     ]
   : [];
 // The game's page in each public source it was taken from.
-const sameAs = game.sources.flatMap((s) => (s.url ? [s.url] : []));
+const sameAs = sameAsPages(game.sources);
 const recordedOn = formatDate(locale, game.updatedAt);
 
 const alternates = Object.fromEntries(locales.map((l) => [l, paths.game(l, game.slugs[l])]));

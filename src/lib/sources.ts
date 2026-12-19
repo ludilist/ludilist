@@ -7,19 +7,23 @@ export type CatalogueSource = `catalogue-${string}`;
 /** A publisher's own website, read for its games' images only by a private connector: one source per publisher. */
 export type SiteSource = `site-${string}`;
 
+/** A shop, whose page of a game gives its box when no other source has an image, by a private connector: one source per shop. */
+export type ShopSource = `shop-${string}`;
+
 /**
  * Where a game record comes from. `ludilist` holds the facts Ludilist checked by hand against publishers
  * (`ludilist-games.json` in the private data), `bgg` BoardGameGeek's game (loaded by a private connector),
- * `wikipedia-*` the infobox of the game's article in that language, `catalogue-*` the file a publisher sent, and
- * `site-*` the images on a publisher's website.
+ * `wikipedia-*` the infobox of the game's article in that language, `catalogue-*` the file a publisher sent,
+ * `site-*` the images on a publisher's website, and `shop-*` the box on a shop's page.
  */
-export type DataSource = 'wikidata' | 'ludilist' | 'bgg' | CatalogueSource | SiteSource | `wikipedia-${Wiki}`;
+export type DataSource = 'wikidata' | 'ludilist' | 'bgg' | CatalogueSource | SiteSource | ShopSource | `wikipedia-${Wiki}`;
 
 /** A namespace of game ids: the BGG id names a game in `bgg`, also when Wikidata gives it. */
 export type SourceName = DataSource;
 
 export const isCatalogue = (source: string): source is CatalogueSource => source.startsWith('catalogue-');
 export const isPublisherSite = (source: string): source is SiteSource => source.startsWith('site-');
+export const isShop = (source: string): source is ShopSource => source.startsWith('shop-');
 
 /**
  * Highest priority first: for each field, the merged game takes the value of the first source that has one.
@@ -40,6 +44,8 @@ export function sourceRank(source: DataSource, field?: string): number {
   if (source === 'ludilist' && field === 'name') return SOURCE_PRIORITY.length;
   // A publisher's website only gives images: after its catalogue's, before every other source's.
   if (isPublisherSite(source)) return field === 'image' ? -0.5 : SOURCE_PRIORITY.length + 1;
+  // A shop only gives the box of a game that has no other image.
+  if (isShop(source)) return SOURCE_PRIORITY.length + 2;
   if (!isCatalogue(source)) return SOURCE_PRIORITY.indexOf(source);
   return field !== undefined && CATALOGUE_FIRST.has(field) ? -1 : SOURCE_PRIORITY.indexOf('catalogue');
 }
@@ -99,6 +105,8 @@ export type ImageCredit =
       name: string;
       /** The game's page on the publisher's website, else the website. */
       pageUrl: string | null;
+      /** Set when that page is a shop's, which shows the box but cannot license it. */
+      fromShop?: true;
     };
 
 /** What a publisher's image shows, in the order the gallery shows them. */
@@ -182,7 +190,7 @@ export type SourceGame = {
   url?: string;
   /** The publisher's visuals of the game itself, when the source does not tell its editions apart (a publisher's website). */
   images?: EditionImage[];
-  /** The publisher whose website gave the images, and the day it was read (`YYYY-MM-DD`). */
+  /** The publisher, or the shop, whose website gave the images, and the day it was read (`YYYY-MM-DD`). */
   publisherSite?: { name: string; readAt: string };
 };
 

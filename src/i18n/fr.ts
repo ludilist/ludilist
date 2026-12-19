@@ -164,6 +164,7 @@ export const fr = {
   'game.sourceNote.wikipedia-fr': 'Faits seulement ; le texte de l’article n’est pas repris.',
   'game.sourceNote.catalogue': 'Catalogue transmis par l’éditeur le {date}.',
   'game.sourceNote.site': 'Images du site de l’éditeur, lues le {date}.',
+  'game.sourceNote.shop': 'Image de la boîte, lue sur la page du jeu dans cette boutique le {date}.',
   'game.sourceNote.ludilist': 'Résumés et traductions sous licence CC BY-SA 4.0.',
   'game.recordedOn': 'Relevé du {date}',
   'game.metaDescription': '{name} : {facts}. Auteurs, éditeurs et liens utiles.',
