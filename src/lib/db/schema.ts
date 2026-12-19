@@ -224,6 +224,11 @@ export const publishers = pgTable(
     wikipedia: jsonb('wikipedia').$type<Partial<Record<Locale, string>>>(),
     logoUrl: text('logo_url'),
     logoCredit: jsonb('logo_credit').$type<ImageCredit>(),
+    /**
+     * Names it had before, from the list of renames checked by hand (`scripts/lib/publisher-names.ts`), which then also
+     * holds its name: no source changes it. Null for a publisher that is not in the list.
+     */
+    formerNames: text('former_names').array(),
   },
   (t) => [
     uniqueIndex('publishers_slug_idx').on(t.slug),
@@ -234,7 +239,7 @@ export const publishers = pgTable(
 /**
  * Other names of a publisher known by its Wikidata item ("Kosmos" for Franckh-Kosmos), as slugs: a source naming it
  * so without an id finds it, and the page of a merged duplicate redirects to it. A null publisher marks a name
- * given to two different items, which leads to neither.
+ * given to two different items, which leads to neither. The former names of a renamed publisher are kept here too.
  */
 export const publisherNames = pgTable('publisher_names', {
   slug: text('slug').primaryKey(),

@@ -48,6 +48,7 @@ const jsonLd = [
     '@context': 'https://schema.org',
     '@type': kind === 'designer' ? 'Person' : 'Organization',
     name: credit.name,
+    ...(credit.formerNames?.length ? { alternateName: credit.formerNames } : {}),
     url: new URL(pathOf(locale), Astro.site).href,
     ...(credit.founded ? { foundingDate: String(credit.founded) } : {}),
     ...(dissolved ? { dissolutionDate: String(dissolved) } : {}),
@@ -98,6 +99,14 @@ const jsonLd = [
         )
       }
       <dl class="rows">
+        {
+          credit.formerNames?.length ? (
+            <div>
+              <dt class="tag text-mid">{t(locale, 'credit.formerly')}</dt>
+              <dd>{credit.formerNames.join(', ')}</dd>
+            </div>
+          ) : null
+        }
         <div>
           <dt class="tag text-mid">{t(locale, 'credit.games')}</dt>
           <dd class="font-mono tabular-nums">{credit.total}</dd>
