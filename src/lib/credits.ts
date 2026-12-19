@@ -94,7 +94,7 @@ export async function getDesigner(
   return { ...rest, ...factsOf(designed), artistTotal: illustrated.total };
 }
 
-/** What Wikidata says of a publisher, shown on its page; its group links to the group's page when Ludilist has one. */
+/** What Wikidata says of a publisher and its former names, shown on its page; its group links to the group's page when Ludilist has one. */
 export type PublisherFacts = {
   wikidataId: string | null;
   country: string | null;
@@ -105,6 +105,8 @@ export type PublisherFacts = {
   wikipedia: Partial<Record<Locale, string>>;
   logoUrl: string | null;
   logoCredit: ImageCredit | null;
+  /** Names it had before, from Ludilist's list of renames; null when it is not in the list. */
+  formerNames: string[] | null;
 };
 
 const parents = alias(publishers, 'parents');
@@ -124,6 +126,7 @@ export async function getPublisher(db: Db, slug: string): Promise<(Credit & Publ
       wikipedia: publishers.wikipedia,
       logoUrl: publishers.logoUrl,
       logoCredit: publishers.logoCredit,
+      formerNames: publishers.formerNames,
       parentSlug: parents.slug,
       parentName: parents.name,
       published: summaryOf(publishedBy(publishers.id)),

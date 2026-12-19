@@ -161,6 +161,7 @@ erDiagram
         text slug UK
         text wikidata_id UK
         int parent_id FK
+        text former_names "array, null unless renamed by hand"
     }
     publisher_names {
         text slug PK
@@ -204,6 +205,8 @@ Wikidata genres become mechanics and categories through `data/wikidata-genres.js
 A publisher is identified by its Wikidata item, then its BGG id, then its name. Infoboxes name publishers in many ways ("Kosmos", "Kosmos-Verlag", "Franckh-Kosmos"), so each name is tied to an item when it can be (`src/lib/wikipedia/publishers.ts`): the item of the article its link leads to, or else the one Wikidata publisher of the game it matches. The name must match the item, word for word, legal forms and generic words aside ("Kosmos" is in "Franckh-Kosmos", "Ravensburger Spieleverlag GmbH" is Ravensburger): a link to a parent company ("[[Schmidt Spiele|Blatz Spiele]]") keeps the brand apart, a longer name ("Eagle-Gryphon Games" for Eagle Games) is not tied, and a person, a game or a place is never a publisher. A tied publisher takes its Wikidata name.
 
 The other names a tied publisher was given are kept as slugs (`publisher_names`), so that a source naming it so without a link finds it; so is the name of an untied publisher with exactly the significant words of one tied publisher ("Zoch" for Zoch Verlag). After each import and `pnpm merge`, a publisher named like one of them is folded into it (`foldPublishers` in `scripts/lib/publishers.ts`): its games move over, and its page redirects (301) to the publisher's. A name given to two different items leads to neither.
+
+A publisher that changed its name is listed by hand in `publisher-names.json` (private data): the address of the page kept, its current name, its former names, its Wikidata item and where this was checked. `pnpm db:seed` applies the list last (`scripts/lib/publisher-names.ts`): the pages of the other names are folded into the page kept and redirect to it, its former names are shown on it and in its JSON-LD (`alternateName`), and no source renames it afterwards. The loading stops, changing no publisher, when a name belongs to a publisher with another Wikidata item. `pnpm report:publisher-names` suggests entries: the publishers of the games read from Wikidata whose names and aliases match several pages. An edition keeps the publisher name its source gives for the box.
 
 A publisher known by its item shows the item's country (named in the reader's language with `Intl.DisplayNames`), founding year, website, group (linked when Ludilist has its page), Wikipedia article (the reader's language, else English) and Commons logo with its credit (`pnpm import:publishers`, after the other imports). Its closing year is shown only when none of its games is more recent: Wikidata closes a publisher when it is bought, while its brand goes on publishing. The page's JSON-LD `Organization` carries the same facts.
 

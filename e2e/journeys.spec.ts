@@ -147,6 +147,16 @@ test.describe('designer and publisher pages', () => {
     await expect(page).toHaveURL('/fr/auteurs/bruno-cathala');
   });
 
+  test('should send the former address of a renamed publisher to its page, which shows the former name', async ({ page, request }) => {
+    const response = await request.get('/fr/editeurs/placeholder-former-name', { maxRedirects: 0 });
+    expect(response.status()).toBe(301);
+
+    await page.goto('/fr/editeurs/placeholder-former-name');
+    await expect(page).toHaveURL('/fr/editeurs/days-of-wonder');
+    await expect(page.getByRole('main')).toContainText(t('fr', 'credit.formerly'));
+    await expect(page.getByRole('main')).toContainText('Placeholder Former Name');
+  });
+
   test('lists the games of a publisher', async ({ page }) => {
     await page.goto('/en/publishers/days-of-wonder');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Days of Wonder');

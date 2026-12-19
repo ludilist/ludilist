@@ -33,6 +33,7 @@ export const en: Dictionary = {
   'credit.published': 'Designers published',
   'credit.asArtist': 'As an artist',
   'credit.sourceNote': 'Names and games come from the game pages; each page cites its sources.',
+  'credit.formerly': 'Formerly',
   'credit.country': 'Country',
   'credit.founded': 'Founded',
   'credit.dissolved': 'Closed',

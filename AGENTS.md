@@ -37,8 +37,9 @@ pnpm build && pnpm preview   # production build locally (http://localhost:4322)
 pnpm build && pnpm test:e2e  # key journeys in Chromium, desktop and mobile (seeded database; once: pnpm exec playwright install chromium)
 pnpm db:generate  # new migration after changing src/lib/db/schema.ts
 pnpm db:migrate   # applies migrations (DATABASE_URL)
-pnpm db:seed      # term translations, and ludilist-games.json (private data): our summaries and checked facts (above Wikidata and Wikipedia), by BGG id, Wikidata item or catalogue key
+pnpm db:seed      # term translations, and ludilist-games.json (private data): our summaries and checked facts (above Wikidata and Wikipedia), by BGG id, Wikidata item or catalogue key; then the publisher renames checked by hand (publisher-names.json, private data)
 pnpm report:gaps [--limit 100]           # best-known games missing a fact, to check by hand for ludilist-games.json (private data)
+pnpm report:publisher-names              # publishers that may have several pages under different names, to check by hand for publisher-names.json (private data)
 pnpm import:wikidata [--limit 200] [--only Q1,Q2]   # Wikidata import (no token needed); --only refreshes just those games
 pnpm import:wikipedia [--limit 200]      # infobox facts and free images for the games imported from Wikidata
 pnpm import:publishers                   # country, dates, website, group, articles and logo of publishers known on Wikidata
