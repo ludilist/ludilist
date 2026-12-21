@@ -220,9 +220,9 @@ test.describe('unknown game', () => {
 });
 
 test.describe('page cache', () => {
-  test('should keep pages for a week, tagged for a whole-site purge', async ({ request }) => {
+  test('should keep pages for 30 days, then serve them while they are rendered again, tagged for a whole-site purge', async ({ request }) => {
     const response = await request.get('/fr/jeux');
-    expect(response.headers()['cloudflare-cdn-cache-control']).toContain('max-age=604800');
+    expect(response.headers()['cloudflare-cdn-cache-control']).toBe('public, max-age=2592000, stale-while-revalidate=2592000');
     expect(response.headers()['cache-tag']?.split(',')).toContain('pages');
   });
 

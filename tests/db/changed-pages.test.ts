@@ -41,7 +41,7 @@ describe.skipIf(!process.env.DATABASE_URL)('changedTags (real database)', () => 
   let db: Conn['db'];
   let close: Conn['close'];
   // Later than any other game of the database, so that only the test's own changes count.
-  const before = { at: '2090-01-01T00:00:00.000Z', gameIds: [] };
+  const before = { at: '2090-01-01T00:00:00.000Z', gameIds: [], publishers: {} };
   const after = new Date('2090-01-02');
 
   beforeAll(() => {
@@ -111,5 +111,21 @@ describe.skipIf(!process.env.DATABASE_URL)('changedTags (real database)', () => 
     await joinGames(db, [{ keep: ['wikidata', id(1)], join: [['bgg', id(2)]] }]);
 
     expect(await changedTags(db, snapshot)).toEqual(expect.arrayContaining([`game:${kept}`, `game:${joined}`]));
+  });
+
+  it("should list only the page of a publisher whose Wikidata facts changed, which no game's change date shows", async () => {
+    const gameId = await save(1, { publishers: [{ name: 'Changed Test Publisher' }, { name: 'Changed Test Unchanged' }] });
+    await db.update(games).set({ changedAt: new Date('2020-01-01') }).where(eq(games.id, gameId));
+    const [changed, unchanged] = await db
+      .select({ id: publishers.id })
+      .from(publishers)
+      .where(inArray(publishers.slug, ['changed-test-publisher', 'changed-test-unchanged']))
+      .orderBy(publishers.slug);
+    const snapshot = await takeSnapshot(db);
+
+    await db.update(publishers).set({ country: 'FR' }).where(eq(publishers.id, changed!.id));
+    await db.update(publishers).set({ country: null }).where(eq(publishers.id, unchanged!.id));
+
+    expect(await changedTags(db, snapshot)).toEqual([`publisher:${changed!.id}`]);
   });
 });

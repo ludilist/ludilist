@@ -8,12 +8,12 @@ describe('cachePage', () => {
     return { calls, cache: { set: (options: CacheOptions) => void calls.push(options) } };
   };
 
-  it('should keep a page for a week, tagged so one purge empties the whole site', () => {
+  it('should keep a page for 30 days, then serve it for 30 more while it is rendered again, tagged so one purge empties the whole site', () => {
     const { calls, cache } = recorded();
 
     cachePage(cache, ['games', 'game:1']);
 
-    expect(calls).toEqual([{ maxAge: 604_800, swr: 86_400, tags: [SITE_TAG, 'games', 'game:1'] }]);
+    expect(calls).toEqual([{ maxAge: 2_592_000, swr: 2_592_000, tags: [SITE_TAG, 'games', 'game:1'] }]);
   });
 
   it('should tag a page without tags of its own with the site tag', () => {

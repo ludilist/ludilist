@@ -4,10 +4,11 @@ import type { CacheOptions } from 'astro';
 export const SITE_TAG = 'pages';
 
 /**
- * A week, as the data only changes with an import or a deployment. Both purge the cache (`/api/purge`): a data load the
- * pages it changed, the weekly import and a deployment the whole site. A day of stale-while-revalidate keeps pages served while they are rendered again.
+ * 30 days, as a data load or the weekly import purges the pages it changed (`/api/purge`), and a deployment keeps the
+ * cache. Past them, a page is still served for 30 more days while it is rendered again in the background: crawlers walking
+ * the whole site rarely wait for a render, and the database is woken by fewer of them.
  */
-export const PAGE_CACHE = { maxAge: 7 * 86_400, swr: 86_400 } as const;
+export const PAGE_CACHE = { maxAge: 30 * 86_400, swr: 30 * 86_400 } as const;
 
 type Shown = { id: number };
 const gameTags = (games: Shown[]) => [...new Set(games.map((g) => `game:${g.id}`))];
@@ -39,7 +40,7 @@ export function purgeTagsOf(body: string): string[] | null {
   return tags.every((tag) => typeof tag === 'string' && PURGEABLE_TAG.test(tag)) ? tags : null;
 }
 
-/** Caches the current response for a week, with the site tag and the page's own tags. */
+/** Caches the current response (see `PAGE_CACHE`), with the site tag and the page's own tags. */
 export function cachePage(cache: { set(options: CacheOptions): void }, tags: string[] = []): void {
   cache.set({ ...PAGE_CACHE, tags: [SITE_TAG, ...tags] });
 }

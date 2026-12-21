@@ -1,9 +1,10 @@
 /**
  * Purges from the page cache only the pages a data load changed, instead of the whole site:
- *   pnpm purge:changed snapshot <file>   before the load, notes the games on the site
- *   pnpm purge:changed purge <file>      after it, purges the pages showing a game changed, added or deleted since
+ *   pnpm purge:changed snapshot <file>   before the load, notes the games on the site and the publishers' facts
+ *   pnpm purge:changed purge <file>      after it, purges the pages showing a game changed, added or deleted since,
+ *                                        and those of the publishers whose facts changed
  * Reads DATABASE_URL, and for the purge PURGE_TOKEN and SITE_URL (default https://ludilist.com). Changes that belong
- * to no game (term translations, a publisher's facts) need a purge of the whole site: `POST /api/purge` without a body.
+ * to no game (term translations, a catalogue's name) need a purge of the whole site: `POST /api/purge` without a body.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { changedTags, takeSnapshot, type Snapshot } from './lib/changed-pages';
