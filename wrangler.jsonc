@@ -4,6 +4,9 @@
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // Workers Cache (enabled by the adapter otherwise) keeps cached pages across deployments: without
+  // cross_version_cache, a new version of the Worker starts with an empty cache.
+  "cache": { "enabled": true, "cross_version_cache": true },
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
