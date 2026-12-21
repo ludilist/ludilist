@@ -9,6 +9,8 @@ export default defineConfig({
   output: 'server',
   adapter: cloudflare({ imageService: 'passthrough' }),
   trailingSlash: 'never',
+  // Styles go inside each page: a cached page then never points to a stylesheet a later deployment removed.
+  build: { inlineStylesheets: 'always' },
   i18n: {
     locales: ['fr', 'en'],
     defaultLocale: 'fr',

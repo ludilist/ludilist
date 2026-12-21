@@ -240,6 +240,13 @@ test.describe('page cache', () => {
     expect(designerTags).not.toContain('games');
   });
 
+  test('should carry its styles inside the page, so that a page cached before a deployment keeps them', async ({ page }) => {
+    await page.goto('/fr/jeux/azul');
+    await expect(page.locator('link[rel="stylesheet"]')).toHaveCount(0);
+    const font = await page.locator('body').evaluate((body) => getComputedStyle(body).fontFamily);
+    expect(font).toContain('Atkinson Hyperlegible Next');
+  });
+
   test('should refuse to purge the cache without the secret', async ({ request }) => {
     expect((await request.post('/api/purge')).status()).toBe(401);
     expect((await request.post('/api/purge', { headers: { Authorization: 'Bearer guess' } })).status()).toBe(401);
