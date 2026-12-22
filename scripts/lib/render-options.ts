@@ -6,7 +6,7 @@ export type RenderCommand = {
   /** A local folder to render into, instead of the bucket; then nothing is purged. */
   out: string | null;
   allowDeletions: boolean;
-  /** The commit to record once every page rendered. */
+  /** The commit to record before rendering: the deployed one, which loads render with even when this run fails. */
   commit: string | null;
   /** The bucket, when there is no `out`. */
   bucket: S3Env | null;

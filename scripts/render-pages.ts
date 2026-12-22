@@ -6,6 +6,7 @@
  *   pnpm render:pages --print-commit                         prints the commit the stored pages come from, if any
  * Needs a built site (`pnpm build`), which it runs locally with wrangler against DATABASE_URL. Reads the bucket's
  * PAGES_* variables without --out, and to render into it PURGE_TOKEN and SITE_URL (default https://ludilist.com).
+ * `--commit` records the commit the pages are rendered from before any page is fetched.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -97,6 +98,8 @@ if (command.printCommit) {
   if (commit) process.stdout.write(`${commit}\n`);
 } else {
   if (!existsSync(WRANGLER_CONFIG)) throw new Error(`${WRANGLER_CONFIG} is missing: run pnpm build first.`);
+  // The commit is the deployed one: loads must render with it even when this run fails.
+  if (command.commit) await store.writeCommit(command.commit);
   const { db, close } = openDb();
   const addresses = await listPageAddresses(db).finally(close);
 
@@ -130,7 +133,6 @@ if (command.printCommit) {
       purge: command.site ? () => purgeSite(command.site!) : async () => {},
     });
     if (report.errors > 0) process.exitCode = 1;
-    else if (command.commit) await store.writeCommit(command.commit);
   } finally {
     await stopAndWait(wrangler);
   }

@@ -61,7 +61,7 @@ pnpm render:pages --out pages   # into a local folder, as gzipped files, to look
 pnpm render:pages               # into any S3-compatible bucket (PAGES_* in .env.example), then purges the site's cache (PURGE_TOKEN, SITE_URL)
 ```
 
-Running it again writes only the pages that changed. It exits with an error when a page could not be rendered (that page keeps its stored copy), and stops before writing anything when the list of pages looks wrong: fewer than half as many pages as stored, or more than 5% of the stored pages to remove without `--allow-deletions`. `--commit <sha>` records the commit the pages were rendered from once every page rendered, and `--print-commit` prints it.
+Running it again writes only the pages that changed. It exits with an error when a page could not be rendered (that page keeps its stored copy), and stops before writing anything when the list of pages looks wrong: fewer than half as many pages as stored, or more than 5% of the stored pages to remove without `--allow-deletions`. `--commit <sha>` records the commit the pages are rendered from before rendering any page, and `--print-commit` prints it.
 
 ## Layout
 
