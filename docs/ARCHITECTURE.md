@@ -255,10 +255,18 @@ Astro on Cloudflare Workers, with a PostgreSQL database. Astro serves plain HTML
 Known limits:
 
 - Astro is built for content sites; a very interactive part (accounts, personal lists) will remain possible but less natural than with Next.js.
-- The 150,000 pages are not generated ahead of time: rendered on demand, then cached.
+- The 150,000 pages are not generated when the site is built: they are rendered on demand, or ahead of time into an optional bucket (see [Pages stored ahead of time](#pages-stored-ahead-of-time)), then cached.
 - Cloudflare is not a full Node runtime and limits CPU time per request: compatible libraries and light pages.
 
 Rejected alternatives: Next.js + Vercel (React loaded on every page, harder to keep very fast), Cloudflare D1 database (SQLite, weaker search, lock-in at Cloudflare).
+
+### Pages stored ahead of time
+
+A page missing from the cache is rendered on request: the Worker opens a database connection and queries it, which can take more CPU time than a Worker allows, and wakes the database. So the Worker first looks the page up in an optional bucket of pages rendered ahead of time, outside the Worker (binding `PAGES`, which `wrangler.jsonc` does not declare). Without it, every page is rendered on request, as before.
+
+- The Worker has its own entry point (`src/worker.ts`, the `main` of `wrangler.jsonc`): it answers with the stored page before Astro runs, so a stored page never reaches the middleware nor opens the database. When the bucket does not hold the page, Astro's handler renders it.
+- Keys (`pageKey` in `src/lib/stored-pages.ts`): `pages/` followed by the path, plus `?page=N` for the pages after the first of a list; `robots.txt` and the sitemaps are stored too. Only GET and HEAD requests with no query, or exactly `?page=N` with N > 1, are looked up. The root redirect, the API, filtered lists, redirects and 404s are never stored and stay rendered by Astro.
+- Pages are stored gzipped and served as stored, with their ETag: a matching `If-None-Match` gets a 304, and the rare client that does not accept gzip gets the page decompressed. A stored page carries the same cache lifetime and `pages` tag as a rendered one, so the cache keeps it in front of the bucket and a purge reaches it.
 
 ## SEO and performance
 
