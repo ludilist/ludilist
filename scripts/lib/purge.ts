@@ -12,32 +12,37 @@ type PurgeOptions = {
   wait?: (ms: number) => Promise<void>;
 };
 
-/** Purges the pages carrying one of these cache tags, through the site's `/api/purge`; throws when some could not be purged. */
-export async function purgeTags(
-  tags: string[],
+/** Sends one purge to the site's `/api/purge`, again while the refusal is temporary; `progress` describes it in logs and errors. */
+async function sendPurge(
+  tags: string[] | null,
+  progress: Record<string, number>,
   { siteUrl, token, fetch = globalThis.fetch, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }: PurgeOptions,
 ): Promise<void> {
-  const purge = async (batch: string[]): Promise<number | 'unreachable'> => {
-    try {
-      const response = await fetch(`${siteUrl}/api/purge`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tags: batch }),
-      });
-      return response.status;
-    } catch {
-      return 'unreachable';
-    }
-  };
-  for (let start = 0; start < tags.length; start += MAX_PURGE_TAGS) {
-    const batch = tags.slice(start, start + MAX_PURGE_TAGS);
-    for (let attempt = 1; ; attempt++) {
-      const status = await purge(batch);
-      if (status === 204) break;
-      const temporary = status === 'unreachable' || status === 429 || status >= 500;
-      if (!temporary || attempt === MAX_ATTEMPTS) throw new Error(`Cache purge failed (${status}) after ${start} of ${tags.length} tags`);
-      log.info({ status, purged: start, total: tags.length }, 'Purge delayed, trying again');
-      await wait(RETRY_WAIT_MS);
-    }
+  const init: RequestInit =
+    tags === null
+      ? { method: 'POST', headers: { Authorization: `Bearer ${token}` } }
+      : { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ tags }) };
+  for (let attempt = 1; ; attempt++) {
+    const status = await fetch(`${siteUrl}/api/purge`, init).then(
+      (response) => response.status,
+      () => 'unreachable' as const,
+    );
+    if (status === 204) return;
+    const temporary = status === 'unreachable' || status === 429 || status >= 500;
+    if (!temporary || attempt === MAX_ATTEMPTS) throw new Error(`Cache purge failed (${status}) ${JSON.stringify(progress)}`);
+    log.info({ status, ...progress }, 'Purge delayed, trying again');
+    await wait(RETRY_WAIT_MS);
   }
+}
+
+/** Purges the pages carrying one of these cache tags, through the site's `/api/purge`; throws when some could not be purged. */
+export async function purgeTags(tags: string[], options: PurgeOptions): Promise<void> {
+  for (let start = 0; start < tags.length; start += MAX_PURGE_TAGS) {
+    await sendPurge(tags.slice(start, start + MAX_PURGE_TAGS), { purged: start, total: tags.length }, options);
+  }
+}
+
+/** Purges every page of the site, through `/api/purge` with no body; throws when the purge could not be done. */
+export async function purgeSite(options: PurgeOptions): Promise<void> {
+  await sendPurge(null, {}, options);
 }
