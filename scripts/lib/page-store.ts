@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 import { gzipSync } from 'fflate';
-import { DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { STORED_PAGE_PREFIX } from '../../src/lib/stored-pages';
 
 const COMMIT_KEY = 'meta/commit';
+const PURGE_PENDING_KEY = 'meta/purge-pending';
 const MAX_DELETE_KEYS = 1000;
 
 /**
@@ -27,6 +28,9 @@ export interface PageStore {
   /** The commit the stored pages were rendered from, null before the first run. */
   readCommit(): Promise<string | null>;
   writeCommit(sha: string): Promise<void>;
+  /** Whether pages were written or removed since the cache was last purged: set before the first write, cleared after the purge. */
+  purgePending(): Promise<boolean>;
+  setPurgePending(pending: boolean): Promise<void>;
 }
 
 export type S3Env = { endpoint: string; bucket: string; accessKeyId: string; secretAccessKey: string };
@@ -37,6 +41,15 @@ export function s3Store(
   { endpoint, bucket, accessKeyId, secretAccessKey }: S3Env,
   client: S3Like = new S3Client({ endpoint, region: 'auto', forcePathStyle: true, credentials: { accessKeyId, secretAccessKey } }),
 ): PageStore {
+  const read = async (key: string) => {
+    try {
+      const answer = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+      return (await answer.Body!.transformToString()).trim();
+    } catch (error) {
+      if ((error as Error).name === 'NoSuchKey') return null;
+      throw error;
+    }
+  };
   return {
     async list() {
       const stored = new Map<string, string>();
@@ -60,17 +73,17 @@ export function s3Store(
         if (answer.Errors?.length) throw new Error(`Bucket refused to remove ${answer.Errors.length} of ${batch.length} pages`);
       }
     },
-    async readCommit() {
-      try {
-        const answer = await client.send(new GetObjectCommand({ Bucket: bucket, Key: COMMIT_KEY }));
-        return (await answer.Body!.transformToString()).trim();
-      } catch (error) {
-        if ((error as Error).name === 'NoSuchKey') return null;
-        throw error;
-      }
-    },
+    readCommit: () => read(COMMIT_KEY),
     async writeCommit(sha) {
       await client.send(new PutObjectCommand({ Bucket: bucket, Key: COMMIT_KEY, Body: sha, ContentType: 'text/plain' }));
+    },
+    purgePending: async () => (await read(PURGE_PENDING_KEY)) !== null,
+    async setPurgePending(pending) {
+      await client.send(
+        pending
+          ? new PutObjectCommand({ Bucket: bucket, Key: PURGE_PENDING_KEY, Body: '', ContentType: 'text/plain' })
+          : new DeleteObjectCommand({ Bucket: bucket, Key: PURGE_PENDING_KEY }),
+      );
     },
   };
 }
@@ -87,6 +100,7 @@ const keyOf = (file: string) => file.slice(0, -'.gz'.length).replaceAll('%3F', '
 export function dirStore(dir: string): PageStore {
   const pathOf = (key: string) => join(dir, fileName(key));
   const commitPath = join(dir, COMMIT_KEY);
+  const purgePendingPath = join(dir, PURGE_PENDING_KEY);
   return {
     async list() {
       const pagesDir = join(dir, STORED_PAGE_PREFIX);
@@ -118,6 +132,18 @@ export function dirStore(dir: string): PageStore {
     async writeCommit(sha) {
       await mkdir(dirname(commitPath), { recursive: true });
       await writeFile(commitPath, sha);
+    },
+    purgePending: () => access(purgePendingPath).then(
+      () => true,
+      (error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') return false;
+        throw error;
+      },
+    ),
+    async setPurgePending(pending) {
+      if (!pending) return rm(purgePendingPath, { force: true });
+      await mkdir(dirname(purgePendingPath), { recursive: true });
+      await writeFile(purgePendingPath, '');
     },
   };
 }

@@ -1,7 +1,7 @@
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
 import { afterEach, describe, expect, it } from 'vitest';
 import { dirStore, gzipPage, md5Hex, s3Store } from '../scripts/lib/page-store';
 
@@ -56,6 +56,18 @@ describe('dirStore', () => {
 
     expect(await store.readCommit()).toBe('abc123');
     expect((await store.list()).size).toBe(0);
+  });
+
+  it('should keep a pending purge apart from the pages until it is cleared', async () => {
+    dir = await mkdtemp(join(tmpdir(), 'pages-'));
+    const store = dirStore(dir);
+
+    expect(await store.purgePending()).toBe(false);
+    await store.setPurgePending(true);
+    expect(await store.purgePending()).toBe(true);
+    expect((await store.list()).size).toBe(0);
+    await store.setPurgePending(false);
+    expect(await store.purgePending()).toBe(false);
   });
 });
 
@@ -132,5 +144,18 @@ describe('s3Store', () => {
   it('should read the commit, or nothing before the first one', async () => {
     expect(await s3Store(env, bucket({}).client).readCommit()).toBeNull();
     expect(await s3Store(env, bucket({ 'meta/commit': 'abc123' }).client).readCommit()).toBe('abc123');
+  });
+
+  it('should read a pending purge from its marker, and set or clear the marker', async () => {
+    expect(await s3Store(env, bucket({}).client).purgePending()).toBe(false);
+    expect(await s3Store(env, bucket({ 'meta/purge-pending': '' }).client).purgePending()).toBe(true);
+
+    const { client, sent } = bucket({});
+    await s3Store(env, client).setPurgePending(true);
+    await s3Store(env, client).setPurgePending(false);
+
+    expect(sent[0]).toBeInstanceOf(PutObjectCommand);
+    expect(sent[1]).toBeInstanceOf(DeleteObjectCommand);
+    expect(sent.map((command) => (command as PutObjectCommand | DeleteObjectCommand).input.Key)).toEqual(['meta/purge-pending', 'meta/purge-pending']);
   });
 });

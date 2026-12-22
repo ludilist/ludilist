@@ -26,8 +26,9 @@ function keyOf(address: string): string {
 
 /**
  * Renders every address and stores the pages that changed, compared by the MD5 of their gzipped body; removes the
- * stored pages no longer listed, then purges the cache if anything changed. A page that fails keeps its stored copy
- * and counts as an error: the caller exits 1 when there is one. Throws before any write when the list looks wrong.
+ * stored pages no longer listed, then purges the cache if anything changed, or if an earlier run changed pages and
+ * stopped before its purge. A page that fails keeps its stored copy and counts as an error: the caller exits 1 when
+ * there is one. Throws before any write when the list looks wrong.
  */
 export async function runRender({ addresses, fetchPage, store, allowDeletions, purge }: RenderOptions): Promise<RenderReport> {
   const started = Date.now();
@@ -44,6 +45,10 @@ export async function runRender({ addresses, fetchPage, store, allowDeletions, p
     throw new Error(`${removals.length} of ${stored.size} stored pages would be removed: allow deletions to go on`);
   }
 
+  const purgePending = await store.purgePending();
+  let marked: Promise<void> | undefined = purgePending ? Promise.resolve() : undefined;
+  const markPurgePending = () => (marked ??= store.setPurgePending(true));
+
   const report = { rendered: 0, written: 0, removed: 0, unchanged: 0, errors: 0 };
   const render = async ({ address, key }: (typeof pages)[number]) => {
     const response = await fetchPage(address, { headers: { 'Accept-Encoding': 'identity' } }).catch(() => null);
@@ -59,6 +64,7 @@ export async function runRender({ addresses, fetchPage, store, allowDeletions, p
         report.unchanged++;
         return;
       }
+      await markPurgePending();
       await store.put(key, body, response.headers.get('Content-Type') ?? 'text/html; charset=utf-8');
       report.rendered++;
       report.written++;
@@ -73,9 +79,15 @@ export async function runRender({ addresses, fetchPage, store, allowDeletions, p
   };
   await Promise.all(Array.from({ length: PARALLEL_FETCHES }, worker));
 
-  await store.remove(removals);
+  if (removals.length > 0) {
+    await markPurgePending();
+    await store.remove(removals);
+  }
   report.removed = removals.length;
-  if (report.written + report.removed > 0) await purge();
+  if (purgePending || report.written + report.removed > 0) {
+    await purge();
+    await store.setPurgePending(false);
+  }
 
   const result = { ...report, ms: Date.now() - started };
   log.info(result, 'Pages rendered');

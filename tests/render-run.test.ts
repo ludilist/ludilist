@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { gzipPage, md5Hex, type PageStore } from '../scripts/lib/page-store';
 import { runRender } from '../scripts/lib/render-run';
 
-/** A store kept in memory, recording each write. */
+/** A store kept in memory, recording each write, with its purge marker. */
 function memoryStore(initial: Record<string, string> = {}) {
   const objects = new Map<string, { body: Buffer; contentType: string }>();
   for (const [key, html] of Object.entries(initial)) objects.set(key, { body: gzipPage(Buffer.from(html)), contentType: 'text/html' });
@@ -17,8 +17,11 @@ function memoryStore(initial: Record<string, string> = {}) {
     remove: async (keys) => keys.forEach((key) => objects.delete(key)),
     readCommit: async () => null,
     writeCommit: async () => {},
+    purgePending: async () => marker.pending,
+    setPurgePending: async (pending) => void (marker.pending = pending),
   };
-  return { store, objects, puts };
+  const marker = { pending: false };
+  return { store, objects, puts, marker };
 }
 
 /** A site answering each path with its page, or with the status given for it. */
@@ -151,6 +154,66 @@ describe('runRender', () => {
     expect(report).toMatchObject({ rendered: 1, written: 1, errors: 1 });
     expect([...objects.keys()]).toEqual(['pages/fr/jeux/azul']);
     expect(purges).toBe(1);
+  });
+
+  it('should mark a purge as pending before its first write, and clear the mark once purged', async () => {
+    const { store, marker } = memoryStore();
+    const put = store.put;
+    const pendingAtFirstPut: boolean[] = [];
+    store.put = async (key, body, contentType) => {
+      pendingAtFirstPut.push(marker.pending);
+      await put(key, body, contentType);
+    };
+
+    await run(store, { '/fr/jeux/catan': '<p>Catan</p>' }).report;
+
+    expect(pendingAtFirstPut).toEqual([true]);
+    expect(marker.pending).toBe(false);
+  });
+
+  it('should leave the purge pending when the purge fails, so that the next run purges even if nothing changed', async () => {
+    const pages = { '/fr/jeux/catan': '<p>Catan</p>' };
+    const { store, marker } = memoryStore();
+    const failing = runRender({
+      addresses: Object.keys(pages),
+      fetchPage: site(pages).fetchPage,
+      store,
+      allowDeletions: false,
+      purge: () => Promise.reject(new Error('purge refused')),
+    });
+
+    await expect(failing).rejects.toThrow('purge refused');
+    expect(marker.pending).toBe(true);
+
+    const { report, purges } = run(store, pages);
+    expect(await report).toMatchObject({ written: 0, unchanged: 1 });
+    expect(purges()).toBe(1);
+    expect(marker.pending).toBe(false);
+  });
+
+  it('should mark a purge as pending before removing pages', async () => {
+    const pages = hundredPages();
+    const { store, marker } = memoryStore(storedAs({ ...pages, '/fr/jeux/retire': '<p>gone</p>' }));
+    const remove = store.remove;
+    let pendingAtRemove = false;
+    store.remove = async (keys) => {
+      pendingAtRemove = marker.pending;
+      await remove(keys);
+    };
+
+    await run(store, pages).report;
+
+    expect(pendingAtRemove).toBe(true);
+    expect(marker.pending).toBe(false);
+  });
+
+  it('should leave no purge pending when nothing changed', async () => {
+    const pages = { '/fr/jeux/catan': '<p>Catan</p>' };
+    const { store, marker } = memoryStore(storedAs(pages));
+
+    await run(store, pages).report;
+
+    expect(marker.pending).toBe(false);
   });
 
   it('should refuse an empty list of addresses before writing anything', async () => {
