@@ -1,0 +1,1 @@
+DROP INDEX "source_records_fetched_at_idx";

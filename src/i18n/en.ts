@@ -216,7 +216,7 @@ export const en: Dictionary = {
     'Summaries and translations written by Ludilist are published under the CC BY-SA 4.0 license: you may reuse them if you credit Ludilist and share them under the same license. Wikidata data is under the CC0 license; game boxes remain the property of their rights holders; other images come from Wikimedia Commons, each under its own license, with its author credited under the image. The site’s source code is under the MIT license.',
   'footer.dataFrom': 'Game data:',
   'footer.license': 'Ludilist summaries and translations licensed under',
-  'footer.updated': 'Data updated every week; last update on {date}.',
+  'footer.updated': 'Page updated on {date}.',
   'footer.mistake': 'Spotted a mistake on a page? Write to',
   'notFound.title': 'Page not found',
   'notFound.text': 'This page does not exist or no longer exists.',
