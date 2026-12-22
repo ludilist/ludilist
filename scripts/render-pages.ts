@@ -16,12 +16,15 @@ import { log } from './lib/log';
 import { listPageAddresses } from './lib/page-addresses';
 import { dirStore, s3Store } from './lib/page-store';
 import { purgeSite } from './lib/purge';
+import { redactCredentials } from './lib/redact';
 import { readRenderCommand } from './lib/render-options';
 import { runRender } from './lib/render-run';
 
 const WRANGLER_CONFIG = 'dist/server/wrangler.json';
 const START_TIMEOUT_MS = 60_000;
 const STOP_TIMEOUT_MS = 5_000;
+const READY_FETCH_TIMEOUT_MS = 3_000;
+const OUTPUT_LINES = 50;
 
 function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -34,9 +37,11 @@ function freePort(): Promise<number> {
   });
 }
 
+const stopped = (child: ChildProcess) => child.exitCode !== null || child.signalCode !== null;
+
 /** Wrangler and the workerd it starts run in their own process group, so stopping the group stops both. */
 function stop(wrangler: ChildProcess, signal: NodeJS.Signals = 'SIGTERM') {
-  if (wrangler.exitCode !== null || wrangler.signalCode !== null) return;
+  if (stopped(wrangler)) return;
   try {
     process.kill(-wrangler.pid!, signal);
   } catch {
@@ -45,25 +50,43 @@ function stop(wrangler: ChildProcess, signal: NodeJS.Signals = 'SIGTERM') {
 }
 
 async function stopAndWait(wrangler: ChildProcess) {
-  if (wrangler.exitCode !== null || wrangler.signalCode !== null) return;
+  if (stopped(wrangler)) return;
   const exited = new Promise((resolve) => wrangler.once('exit', resolve));
   stop(wrangler);
   if ((await Promise.race([exited, sleep(STOP_TIMEOUT_MS, 'late')])) === 'late') stop(wrangler, 'SIGKILL');
 }
 
-/** Waits until the local site answers, or fails when wrangler stops first. */
-async function startSite(wrangler: ChildProcess, origin: string): Promise<void> {
+/** Keeps wrangler's last lines, to explain a failed start without printing them on a normal run. */
+function keepLastLines(wrangler: ChildProcess): () => string {
+  const lines: string[] = [];
+  const partials = { stdout: '', stderr: '' };
+  for (const stream of ['stdout', 'stderr'] as const) {
+    wrangler[stream]!.on('data', (chunk: Buffer) => {
+      const parts = (partials[stream] + chunk.toString()).split('\n');
+      partials[stream] = parts.pop()!;
+      lines.push(...parts);
+      lines.splice(0, Math.max(0, lines.length - OUTPUT_LINES));
+    });
+  }
+  return () =>
+    redactCredentials([...lines, partials.stdout, partials.stderr].filter(Boolean).join('\n'), [process.env.DATABASE_URL]);
+}
+
+/** Waits until the local site answers, or fails with wrangler's last lines when it stops first or takes too long. */
+async function startSite(wrangler: ChildProcess, origin: string, output: () => string): Promise<void> {
   const deadline = Date.now() + START_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    if (wrangler.exitCode !== null) throw new Error(`wrangler dev stopped (exit ${wrangler.exitCode})`);
-    const status = await fetch(`${origin}/robots.txt`).then(
+    if (stopped(wrangler)) {
+      throw new Error(`wrangler dev stopped (${wrangler.exitCode ?? wrangler.signalCode}):\n${output()}`);
+    }
+    const status = await fetch(`${origin}/robots.txt`, { signal: AbortSignal.timeout(READY_FETCH_TIMEOUT_MS) }).then(
       (response) => response.status,
       () => null,
     );
     if (status === 200) return;
     await sleep(500);
   }
-  throw new Error(`The site did not answer within ${START_TIMEOUT_MS / 1000} s`);
+  throw new Error(`The site did not answer within ${START_TIMEOUT_MS / 1000} s:\n${output()}`);
 }
 
 const command = readRenderCommand(process.argv.slice(2), process.env);
@@ -83,7 +106,7 @@ if (command.printCommit) {
     ['dev', '-c', WRANGLER_CONFIG, '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', String(inspectorPort)],
     {
       detached: true,
-      stdio: 'ignore',
+      stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: process.env.DATABASE_URL, WRANGLER_SEND_METRICS: 'false' },
     },
   );
@@ -94,9 +117,10 @@ if (command.printCommit) {
   process.once('SIGINT', onSignal);
   process.once('SIGTERM', onSignal);
   process.once('exit', () => stop(wrangler, 'SIGKILL'));
+  const output = keepLastLines(wrangler);
   try {
     const origin = `http://127.0.0.1:${port}`;
-    await startSite(wrangler, origin);
+    await startSite(wrangler, origin, output);
     log.info({ addresses: addresses.length }, 'Site started, rendering');
     const report = await runRender({
       addresses,
