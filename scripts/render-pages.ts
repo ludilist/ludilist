@@ -9,8 +9,10 @@
  * `--commit` records the commit the pages are rendered from before any page is fetched.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { openDb } from './lib/db';
 import { log } from './lib/log';
@@ -18,7 +20,7 @@ import { listPageAddresses } from './lib/page-addresses';
 import { dirStore, s3Store } from './lib/page-store';
 import { purgeSite } from './lib/purge';
 import { redactCredentials } from './lib/redact';
-import { readRenderCommand } from './lib/render-options';
+import { readRenderCommand, wranglerEnv } from './lib/render-options';
 import { runRender } from './lib/render-run';
 
 const WRANGLER_CONFIG = 'dist/server/wrangler.json';
@@ -104,14 +106,12 @@ if (command.printCommit) {
   const addresses = await listPageAddresses(db).finally(close);
 
   const [port, inspectorPort] = [await freePort(), await freePort()];
+  // Its own local state, so a render never shares .wrangler/state with `pnpm dev` in the same checkout.
+  const state = mkdtempSync(join(tmpdir(), 'ludilist-render-'));
   const wrangler = spawn(
     'node_modules/.bin/wrangler',
-    ['dev', '-c', WRANGLER_CONFIG, '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', String(inspectorPort)],
-    {
-      detached: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: process.env.DATABASE_URL, WRANGLER_SEND_METRICS: 'false' },
-    },
+    ['dev', '-c', WRANGLER_CONFIG, '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', String(inspectorPort), '--persist-to', state],
+    { detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: wranglerEnv(process.env) },
   );
   const onSignal = (signal: NodeJS.Signals) => {
     stop(wrangler);
@@ -119,7 +119,10 @@ if (command.printCommit) {
   };
   process.once('SIGINT', onSignal);
   process.once('SIGTERM', onSignal);
-  process.once('exit', () => stop(wrangler, 'SIGKILL'));
+  process.once('exit', () => {
+    stop(wrangler, 'SIGKILL');
+    rmSync(state, { recursive: true, force: true });
+  });
   const output = keepLastLines(wrangler);
   try {
     const origin = `http://127.0.0.1:${port}`;

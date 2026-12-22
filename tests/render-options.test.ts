@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readRenderCommand } from '../scripts/lib/render-options';
+import { readRenderCommand, wranglerEnv } from '../scripts/lib/render-options';
 
 const bucketEnv = {
   PAGES_S3_ENDPOINT: 'https://store.example',
@@ -49,5 +49,26 @@ describe('readRenderCommand', () => {
   it('should refuse an unknown option or argument', () => {
     expect(() => readRenderCommand(['--outt', 'pages'], {})).toThrow();
     expect(() => readRenderCommand(['--out', 'pages', 'extra'], {})).toThrow();
+  });
+});
+
+describe('wranglerEnv', () => {
+  it('should give the local site its database and what node needs, but no secret of the render', () => {
+    const env = wranglerEnv({
+      ...bucketEnv,
+      PATH: '/usr/bin',
+      HOME: '/home/someone',
+      DATABASE_URL: 'postgres://localhost/ludilist',
+      PURGE_TOKEN: 'token',
+      SITE_URL: 'https://ludilist.example',
+      CLOUDFLARE_API_TOKEN: 'cloudflare',
+    });
+
+    expect(env).toEqual({
+      PATH: '/usr/bin',
+      HOME: '/home/someone',
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: 'postgres://localhost/ludilist',
+      WRANGLER_SEND_METRICS: 'false',
+    });
   });
 });

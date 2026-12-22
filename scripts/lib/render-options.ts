@@ -51,3 +51,12 @@ export function readRenderCommand(args: string[], env: NodeJS.ProcessEnv): Rende
     out === null && !printCommit ? { siteUrl: env.SITE_URL || 'https://ludilist.com', token: required(env, 'PURGE_TOKEN') } : null;
   return { printCommit, out, allowDeletions: values['allow-deletions'], commit: values.commit ?? null, bucket, site };
 }
+
+/** What wrangler and node need from the environment: never the purge token nor the bucket's key. */
+const WRANGLER_ENV = ['PATH', 'HOME', 'TMPDIR', 'USER', 'LANG', 'LC_ALL', 'TERM', 'XDG_CONFIG_HOME', 'NODE_OPTIONS', 'NODE_EXTRA_CA_CERTS'];
+
+/** The environment of the local site `pnpm render:pages` runs: its database is DATABASE_URL, through Hyperdrive's local connection. */
+export function wranglerEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const kept = Object.fromEntries(WRANGLER_ENV.filter((name) => env[name] !== undefined).map((name) => [name, env[name]]));
+  return { ...kept, CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: required(env, 'DATABASE_URL'), WRANGLER_SEND_METRICS: 'false' };
+}
