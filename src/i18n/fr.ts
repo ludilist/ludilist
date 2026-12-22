@@ -216,7 +216,7 @@ export const fr = {
     'Les résumés et traductions rédigés par Ludilist sont publiés sous licence CC BY-SA 4.0 : vous pouvez les reprendre en citant Ludilist et en les partageant sous la même licence. Les données de Wikidata sont sous licence CC0 ; les boîtes des jeux restent la propriété de leurs ayants droit ; les autres images viennent de Wikimedia Commons, chacune sous sa propre licence, avec son auteur indiqué sous l’image. Le code source du site est sous licence MIT.',
   'footer.dataFrom': 'Données de jeux :',
   'footer.license': 'Résumés et traductions Ludilist sous licence',
-  'footer.updated': 'Données mises à jour chaque semaine ; dernière mise à jour le {date}.',
+  'footer.updated': 'Page mise à jour le {date}.',
   'footer.mistake': 'Une erreur sur une fiche ? Écrivez à',
   'notFound.title': 'Page introuvable',
   'notFound.text': 'Cette page n’existe pas ou plus.',

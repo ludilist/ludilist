@@ -6,7 +6,7 @@ import SourcesContent from '../../../components/SourcesContent.astro';
 import Base from '../../../layouts/Base.astro';
 import { isLocale, locales, paths, sectionFromSegment, t } from '../../../i18n';
 import { hasFilters, parseFilters, type Filters } from '../../../lib/filters';
-import { dataUpdatedAt, listGames, PAGE_SIZE, type GameCard as Card } from '../../../lib/games';
+import { listGames, PAGE_SIZE, type GameCard as Card } from '../../../lib/games';
 import { PLAYER_STEPS } from '../../../lib/tracks';
 import { cachePage } from '../../../lib/cache';
 
@@ -52,7 +52,7 @@ if (section === 'games') {
   const result = await listGames(db, locale, page, filters);
   items = result.items;
   total = result.total;
-  updatedAt = result.dataUpdatedAt;
+  updatedAt = result.changedAt;
   lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
   if (page > lastPage) return Astro.rewrite('/404');
   const count = `${total} ${t(locale, total === 1 ? 'filters.countOne' : 'filters.countMany')}`;
@@ -68,7 +68,7 @@ if (section === 'games') {
   title = heading = t(locale, section === 'sources' ? 'sources.title' : 'legal.title');
   description = t(locale, 'site.description');
   alternates = Object.fromEntries(locales.map((l) => [l, paths[section](l)]));
-  updatedAt = await dataUpdatedAt(await Astro.locals.db());
+  updatedAt = null;
 }
 cachePage(Astro.cache, section === 'games' ? ['games'] : []);
 ---

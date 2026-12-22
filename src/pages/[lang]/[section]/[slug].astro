@@ -25,11 +25,11 @@ if (section === 'games') {
     const namedAs = await gameNamedAs(db, locale, slug);
     return namedAs ? Astro.redirect(paths.game(locale, namedAs), 301) : Astro.rewrite('/404');
   }
-  updatedAt = game.dataUpdatedAt;
+  updatedAt = game.changedAt;
   cachePage(Astro.cache, gamePageTags(game));
 } else if (section === 'designers' || section === 'publishers') {
   const kind: CreditKind = section === 'designers' ? 'designer' : 'publisher';
-  const credit: (Credit & { artistTotal?: number; dataUpdatedAt: Date | null } & Partial<PublisherFacts>) | undefined =
+  const credit: (Credit & { artistTotal?: number; changedAt: Date | null } & Partial<PublisherFacts>) | undefined =
     kind === 'designer' ? await getDesigner(db, slug) : await getPublisher(db, slug);
   if (!credit) {
     const namedAs = kind === 'publisher' ? await publisherNamedAs(db, slug) : undefined;
@@ -48,7 +48,7 @@ if (section === 'games') {
     page === 1 && credit.artistTotal ? listGames(db, locale, 1, {}, { artist: credit.id }) : undefined,
   ]);
   creditPage = { kind, credit, games: games.items, page, lastPage, illustrated: illustrated?.items };
-  updatedAt = credit.dataUpdatedAt;
+  updatedAt = credit.changedAt;
   cachePage(Astro.cache, creditPageTags(kind, credit.id, [...games.items, ...(illustrated?.items ?? [])]));
 } else {
   return Astro.rewrite('/404');

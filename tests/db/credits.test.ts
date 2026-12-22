@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openDb } from '../../scripts/lib/db';
 import { gamePeople, gamePublishers, games, gameTranslations, people, publishers } from '../../src/lib/db/schema';
@@ -75,6 +75,23 @@ describe.skipIf(!process.env.DATABASE_URL)('credit queries (real database)', () 
     await db.delete(people).where(inArray(people.id, ids.people));
     await db.delete(publishers).where(inArray(publishers.id, ids.publishers));
     await close();
+  });
+
+  describe('page dates', () => {
+    beforeAll(async () => {
+      const [one, two, three] = ids.games as [number, number, number];
+      await db.update(games).set({ changedAt: new Date('2026-01-02') }).where(eq(games.id, one));
+      await db.update(games).set({ changedAt: new Date('2026-03-04') }).where(eq(games.id, two));
+      await db.update(games).set({ changedAt: new Date('2025-05-06') }).where(eq(games.id, three));
+    });
+
+    it('a designer page shows the latest change of its games', async () => {
+      expect((await getDesigner(db, 'qzy-alpha'))?.changedAt).toEqual(new Date('2026-03-04'));
+    });
+
+    it('a publisher page shows the latest change of its games', async () => {
+      expect((await getPublisher(db, 'qzy-press'))?.changedAt).toEqual(new Date('2026-03-04'));
+    });
   });
 
   describe('getDesigner', () => {

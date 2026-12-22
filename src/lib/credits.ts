@@ -3,7 +3,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import type { Locale } from '../i18n/locales';
 import type { Db } from './db/client';
 import { gamePeople, gamePublishers, games, people, publisherNames, publishers } from './db/schema';
-import { dataUpdatedAtColumn, designedBy, indexableGames, publishedBy } from './games';
+import { designedBy, indexableGames, publishedBy } from './games';
 import type { ImageCredit } from './sources';
 
 /**
@@ -44,6 +44,9 @@ const summaryOf = (credited: SQL) =>
   subquery<Summary>(sql`select json_build_object('total', count(*), 'firstYear', min(${games.yearPublished}), 'lastYear', max(${games.yearPublished}),
     'indexed', count(*) filter (where ${indexableBaseGames})) from ${games} where ${credited}`);
 
+/** When the latest of the games matching `credited` changed: the date of the credit's page. */
+const latestChangeOf = (credited: SQL) => sql<Date | null>`(select max(${games.changedAt}) from ${games} where ${credited})`.mapWith(games.changedAt);
+
 const factsOf = ({ total, firstYear, lastYear, indexed }: Summary) => ({ total, firstYear, lastYear, indexable: indexed >= MIN_INDEXED_GAMES });
 
 /**
@@ -69,12 +72,12 @@ const person = alias(people, 'person');
 
 /**
  * A designer's page, or nothing when the person designed no game (an illustrator only, or an unknown slug).
- * One query reads it, with the date the sources were last read.
+ * One query reads it, with the date its games last changed.
  */
 export async function getDesigner(
   db: Db,
   slug: string,
-): Promise<(Credit & { wikidataId: string | null; artistTotal: number; dataUpdatedAt: Date | null }) | undefined> {
+): Promise<(Credit & { wikidataId: string | null; artistTotal: number; changedAt: Date | null }) | undefined> {
   const [row] = await db
     .select({
       id: person.id,
@@ -84,7 +87,7 @@ export async function getDesigner(
       designed: summaryOf(designedBy(person.id)),
       illustrated: summaryOf(designedBy(person.id, 'artist')),
       related: designersOf(designedBy(person.id), person.id),
-      dataUpdatedAt: dataUpdatedAtColumn,
+      changedAt: latestChangeOf(designedBy(person.id)),
     })
     .from(person)
     .where(eq(person.slug, slug))
@@ -111,8 +114,8 @@ export type PublisherFacts = {
 
 const parents = alias(publishers, 'parents');
 
-/** A publisher's page, or nothing when it published no game. One query reads it, with the date the sources were last read. */
-export async function getPublisher(db: Db, slug: string): Promise<(Credit & PublisherFacts & { dataUpdatedAt: Date | null }) | undefined> {
+/** A publisher's page, or nothing when it published no game. One query reads it, with the date its games last changed. */
+export async function getPublisher(db: Db, slug: string): Promise<(Credit & PublisherFacts & { changedAt: Date | null }) | undefined> {
   const [row] = await db
     .select({
       id: publishers.id,
@@ -131,7 +134,7 @@ export async function getPublisher(db: Db, slug: string): Promise<(Credit & Publ
       parentName: parents.name,
       published: summaryOf(publishedBy(publishers.id)),
       related: designersOf(publishedBy(publishers.id)),
-      dataUpdatedAt: dataUpdatedAtColumn,
+      changedAt: latestChangeOf(publishedBy(publishers.id)),
     })
     .from(publishers)
     // A group is linked only when its page exists: with at least one game.

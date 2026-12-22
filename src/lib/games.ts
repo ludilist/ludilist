@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNotNull, lte, max, or, sql, type AnyColumn, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, lte, or, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import { locales, type Locale } from '../i18n';
 import type { Db } from './db/client';
 import {
@@ -94,24 +94,18 @@ const toCard = ({ localTitle, ...r }: { localTitle: string | null } & Omit<GameC
   title: localTitle ?? r.name,
 });
 
-/**
- * When the sources were last read, as a column a page's query selects: the page then gets it with its own data,
- * without a query of its own, as each query is a round trip to the database. Postgres computes it once per query.
- */
-export const dataUpdatedAtColumn = sql<Date | null>`(select max(${sourceRecords.fetchedAt}) from ${sourceRecords})`.mapWith(sourceRecords.fetchedAt);
-
-/** The date carried by a page's rows; a page without rows (an empty search) reads it on its own. */
-const dateOf = async (db: Db, rows: { dataUpdatedAt: Date | null }[]) => (rows.length > 0 ? rows[0]!.dataUpdatedAt : dataUpdatedAt(db));
+/** The latest change of the games a list shows, null for an empty list. */
+const latestChange = (rows: { changedAt: Date }[]) => rows.reduce<Date | null>((latest, r) => (latest && latest > r.changedAt ? latest : r.changedAt), null);
 
 /** The first `limit` games of the list order, without counting the total (home page). */
-export async function listTopGames(db: Db, locale: Locale, limit: number): Promise<{ items: GameCard[]; dataUpdatedAt: Date | null }> {
+export async function listTopGames(db: Db, locale: Locale, limit: number): Promise<{ items: GameCard[]; changedAt: Date | null }> {
   const rows = await db
-    .select({ card: cardColumns, dataUpdatedAt: dataUpdatedAtColumn })
+    .select({ card: cardColumns, changedAt: games.changedAt })
     .from(games)
     .innerJoin(gameTranslations, translationJoin(locale))
     .orderBy(...byInterest)
     .limit(limit);
-  return { items: rows.map((r) => toCard(r.card)), dataUpdatedAt: await dateOf(db, rows) };
+  return { items: rows.map((r) => toCard(r.card)), changedAt: latestChange(rows) };
 }
 
 const likeEscaped = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -166,18 +160,18 @@ export async function listGames(
   page: number,
   filters: Filters = {},
   scope?: CreditScope,
-): Promise<{ items: GameCard[]; total: number; dataUpdatedAt: Date | null }> {
+): Promise<{ items: GameCard[]; total: number; changedAt: Date | null }> {
   const where = and(...filterConditions(filters), scope && scopeCondition(scope));
   const startsWith = filters.q ? [sql`${accentless(localTitleOrName)} ilike unaccent(${`${likeEscaped(filters.q)}%`}) desc`] : [];
   const rows = await db
-    .select({ card: cardColumns, total: sql<number>`count(*) over ()`.mapWith(Number), dataUpdatedAt: dataUpdatedAtColumn })
+    .select({ card: cardColumns, total: sql<number>`count(*) over ()`.mapWith(Number), changedAt: games.changedAt })
     .from(games)
     .innerJoin(gameTranslations, translationJoin(locale))
     .where(where)
     .orderBy(...startsWith, ...byInterest)
     .limit(PAGE_SIZE)
     .offset((page - 1) * PAGE_SIZE);
-  return { items: rows.map((r) => toCard(r.card)), total: rows[0]?.total ?? 0, dataUpdatedAt: await dateOf(db, rows) };
+  return { items: rows.map((r) => toCard(r.card)), total: rows[0]?.total ?? 0, changedAt: latestChange(rows) };
 }
 
 /** A JSON array of what `query` returns, empty rather than null when it returns nothing. */
@@ -208,7 +202,6 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
   const [found] = await db
     .select({
       game: games,
-      dataUpdatedAt: dataUpdatedAtColumn,
       translations: jsonList<{ locale: string; slug: string; title: string | null; summary: string | null }>(
         sql`select json_agg(json_build_object('locale', gt.locale, 'slug', gt.slug, 'title', gt.title, 'summary', gt.summary))
             from ${gameTranslations} gt where gt.game_id = ${games.id}`,
@@ -265,7 +258,7 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
     .where(and(eq(gameTranslations.locale, locale), eq(gameTranslations.slug, slug)))
     .limit(1);
   if (!found) return undefined;
-  const { game, dataUpdatedAt, translations, credits, publishers: publisherRows, terms: termRows, identifiers, eans, baseGame } = found;
+  const { game, translations, credits, publishers: publisherRows, terms: termRows, identifiers, eans, baseGame } = found;
   // JSON carries dates as text.
   const links = found.links.map((link) => ({ ...link, publishedAt: link.publishedAt === null ? null : new Date(link.publishedAt) }));
 
@@ -278,7 +271,6 @@ export async function getGame(db: Db, locale: Locale, slug: string) {
 
   return {
     ...game,
-    dataUpdatedAt,
     slugs: slugsByLocale(translations),
     sources: citedSources(game.provenance, identifiers),
     bggRating: bggRatingOf(found.bggRating, identifiers),
@@ -428,10 +420,4 @@ export async function listGameSlugs(db: Db, limit: number, offset: number) {
     );
   const byGame = Map.groupBy(rows, (r) => r.gameId);
   return page.map((g) => ({ slugs: slugsByLocale(byGame.get(g.id)!), changedAt: g.changedAt }));
-}
-
-/** When the sources were last read: each import rewrites the fetch date of every record it reads. Null before the first import. */
-export async function dataUpdatedAt(db: Db): Promise<Date | null> {
-  const [row] = await db.select({ at: max(sourceRecords.fetchedAt) }).from(sourceRecords);
-  return row?.at ?? null;
 }

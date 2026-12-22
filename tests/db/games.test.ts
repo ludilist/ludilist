@@ -22,7 +22,7 @@ import {
 } from '../../src/lib/db/schema';
 import type { Filters } from '../../src/lib/filters';
 import type { SourceGame } from '../../src/lib/sources';
-import { dataUpdatedAt, gameNamedAs, getGame, listGames, listGameSlugs, listTopGames } from '../../src/lib/games';
+import { gameNamedAs, getGame, listGames, listGameSlugs, listTopGames } from '../../src/lib/games';
 import { countingDb } from './count-queries';
 
 // BGG ids from 992,000,000 to 992,999,999.
@@ -74,7 +74,7 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
       { gameId: second!.id, locale: 'fr', slug: 'top-test-second' },
       { gameId: second!.id, locale: 'en', slug: 'top-test-second' },
     ]);
-    // The catalogue gives the game's page on the publisher's website; an old fetch date keeps it out of dataUpdatedAt.
+    // The catalogue gives the game's page on the publisher's website.
     await db.insert(sourceRecords).values({
       source: catalogueSource,
       externalId: 'Q992000002',
@@ -551,11 +551,11 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
     });
   });
 
-  describe('dataUpdatedAt', () => {
+  describe('changedAt', () => {
     const record: SourceGame = {
       source: 'ludilist',
-      externalId: `test-${FIRST_TEST_ID}`,
-      name: 'Fresh Test',
+      externalId: `test-${FIRST_TEST_ID + 50}`,
+      name: 'Changed At Test A',
       titles: {},
       yearPublished: null,
       minPlayers: null,
@@ -576,19 +576,57 @@ describe.skipIf(!process.env.DATABASE_URL)('game queries (real database)', () =>
       notability: null,
       crossIds: {},
     };
+    const onlyThese: Filters = { q: 'Changed At Test' };
+    let aId: number;
+    let bId: number;
 
-    it("should return the date of the most recently fetched source record, also along with each page's data", async () => {
-      const latest = new Date('2099-01-02T03:04:05Z');
-      await db.insert(sourceRecords).values({ source: record.source, externalId: record.externalId, payload: record, fetchedAt: latest });
+    beforeAll(async () => {
+      const [a, b] = await db
+        .insert(games)
+        .values([
+          { name: 'Changed At Test A', changedAt: new Date('2026-01-02') },
+          { name: 'Changed At Test B', changedAt: new Date('2026-03-04') },
+        ])
+        .returning({ id: games.id });
+      [aId, bId] = [a!.id, b!.id];
+      testGameIds.push(aId, bId);
+      await db.insert(gameTranslations).values([
+        { gameId: aId, locale: 'fr', slug: 'changed-at-test-a' },
+        { gameId: aId, locale: 'en', slug: 'changed-at-test-a' },
+        { gameId: bId, locale: 'fr', slug: 'changed-at-test-b' },
+        { gameId: bId, locale: 'en', slug: 'changed-at-test-b' },
+      ]);
+    });
+
+    it("a game page shows the game's own change date", async () => {
+      expect((await getGame(db, 'fr', 'changed-at-test-a'))?.changedAt).toEqual(new Date('2026-01-02'));
+    });
+
+    it('a new fetch of the sources changes no page date', async () => {
+      await db.insert(sourceRecords).values({ source: record.source, externalId: record.externalId, payload: record, fetchedAt: new Date('2000-01-01') });
       try {
-        expect(await dataUpdatedAt(db)).toEqual(latest);
-        // Pages read it along with their own data, without a query of its own.
-        expect((await getGame(db, 'fr', 'premier-du-test'))?.dataUpdatedAt).toEqual(latest);
-        expect((await listGames(db, 'fr', 1)).dataUpdatedAt).toEqual(latest);
-        expect((await listTopGames(db, 'fr', 1)).dataUpdatedAt).toEqual(latest);
+        const read = async () => [
+          (await getGame(db, 'fr', 'changed-at-test-a'))?.changedAt,
+          (await listGames(db, 'fr', 1, onlyThese)).changedAt,
+          (await listTopGames(db, 'fr', 12)).changedAt,
+        ];
+        const before = await read();
+        await db
+          .update(sourceRecords)
+          .set({ fetchedAt: new Date() })
+          .where(and(eq(sourceRecords.source, record.source), eq(sourceRecords.externalId, record.externalId)));
+        expect(await read()).toEqual(before);
       } finally {
         await db.delete(sourceRecords).where(and(eq(sourceRecords.source, record.source), eq(sourceRecords.externalId, record.externalId)));
       }
+    });
+
+    it('a list shows the latest change of the games it shows', async () => {
+      expect((await listGames(db, 'fr', 1, onlyThese)).changedAt).toEqual(new Date('2026-03-04'));
+    });
+
+    it('a list without games has no date', async () => {
+      expect((await listGames(db, 'fr', 1, { q: 'Changed At Test Nothing Like It' })).changedAt).toBeNull();
     });
   });
 

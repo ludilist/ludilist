@@ -16,7 +16,7 @@ test.describe('home page', () => {
     for (const locale of ['fr', 'en'] as const) {
       await page.goto(`/${locale}`);
       const footer = page.getByRole('contentinfo');
-      // The seed has just been loaded, so the date is today's; only the words around it are checked.
+      // The date depends on when the seed was loaded; only the words around it are checked.
       const [beforeDate] = t(locale, 'footer.updated').split('{date}');
       await expect(footer).toContainText(beforeDate!);
       await expect(footer.getByRole('link', { name: 'contact@ludilist.com' })).toHaveAttribute('href', 'mailto:contact@ludilist.com');

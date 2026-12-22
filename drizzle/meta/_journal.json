@@ -176,6 +176,13 @@
       "when": 1797674470622,
       "tag": "0024_nifty_layla_miller",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797935590296,
+      "tag": "0025_small_talisman",
+      "breakpoints": true
     }
   ]
 }

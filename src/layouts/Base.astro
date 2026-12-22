@@ -24,7 +24,7 @@ interface Props {
   crumbs?: { label: string; href: string }[];
   /** Short note at the end of the state bar, such as the date of the record. */
   stamp?: string;
-  /** When the sources were last read (`dataUpdatedAt`), shown in the footer; queried by the page, as SQL runs before the HTML is sent. */
+  /** When the data this page shows last changed (`games.changed_at`), shown in the footer. */
   updatedAt: Date | null;
   /** Preload the hand font, for a game page: its record, credits and summary are filled in by hand. */
   preloadHand?: boolean;

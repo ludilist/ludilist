@@ -11,7 +11,7 @@ if (!isLocale(lang)) return Astro.rewrite('/404');
 const locale = lang;
 
 const db = await Astro.locals.db();
-const { items: top, dataUpdatedAt: updatedAt } = await listTopGames(db, locale, 12);
+const { items: top, changedAt: updatedAt } = await listTopGames(db, locale, 12);
 cachePage(Astro.cache, ['games']);
 
 const alternates = Object.fromEntries(locales.map((l) => [l, paths.home(l)]));

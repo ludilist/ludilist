@@ -52,8 +52,7 @@ export const sourceRecords = pgTable(
     payload: jsonb('payload').$type<SourceGame>().notNull(),
     fetchedAt: timestamp('fetched_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  // Pages read the latest fetch date (`dataUpdatedAtColumn`): the index spares a scan of every record.
-  (t) => [primaryKey({ columns: [t.source, t.externalId] }), index('source_records_fetched_at_idx').on(t.fetchedAt)],
+  (t) => [primaryKey({ columns: [t.source, t.externalId] })],
 );
 
 /**
