@@ -4,7 +4,7 @@ import GamePage from '../../../components/GamePage.astro';
 import { isLocale, paths, sectionFromSegment, type Locale } from '../../../i18n';
 import { getDesigner, getPublisher, publisherNamedAs, type Credit, type CreditKind, type PublisherFacts } from '../../../lib/credits';
 import { gameNamedAs, getGame, listGames, PAGE_SIZE, type Game, type GameCard } from '../../../lib/games';
-import { cachePage, creditPageTags, gamePageTags } from '../../../lib/cache';
+import { cachePage } from '../../../lib/cache';
 
 // One route serves every page at this depth: games, designers and publishers.
 const { lang, section: segment, slug } = Astro.params;
@@ -26,7 +26,7 @@ if (section === 'games') {
     return namedAs ? Astro.redirect(paths.game(locale, namedAs), 301) : Astro.rewrite('/404');
   }
   updatedAt = game.changedAt;
-  cachePage(Astro.cache, gamePageTags(game));
+  cachePage(Astro.cache);
 } else if (section === 'designers' || section === 'publishers') {
   const kind: CreditKind = section === 'designers' ? 'designer' : 'publisher';
   const credit: (Credit & { artistTotal?: number; changedAt: Date | null } & Partial<PublisherFacts>) | undefined =
@@ -49,7 +49,7 @@ if (section === 'games') {
   ]);
   creditPage = { kind, credit, games: games.items, page, lastPage, illustrated: illustrated?.items };
   updatedAt = credit.changedAt;
-  cachePage(Astro.cache, creditPageTags(kind, credit.id, [...games.items, ...(illustrated?.items ?? [])]));
+  cachePage(Astro.cache);
 } else {
   return Astro.rewrite('/404');
 }

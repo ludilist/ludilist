@@ -1,6 +1,5 @@
 import { eq, inArray, like, or } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { changedTags, takeSnapshot } from '../../scripts/lib/changed-pages';
 import { openDb } from '../../scripts/lib/db';
 import { applyPublisherNames, type PublisherRename } from '../../scripts/lib/publisher-names';
 import { foldPublishers } from '../../scripts/lib/publishers';
@@ -188,19 +187,20 @@ describe.skipIf(!process.env.DATABASE_URL)('applyPublisherNames (real database)'
     expect(await applyPublisherNames(db, [RENAME])).toEqual({ changed: 0, folded: 0, missing: 1 });
   });
 
-  it('should have the pages of the moved games and of the publisher purged', async () => {
+  it('should date the games of the renamed publisher as changed', async () => {
     const gameId = await save(1, [{ name: 'Rename Test Circle' }]);
-    await save(2, [{ name: 'Rename Test Guild' }]);
+    const keptGameId = await save(2, [{ name: 'Rename Test Guild' }]);
+    const old = new Date('2000-01-01');
     // As if both games were loaded long before.
     await db
       .update(games)
-      .set({ changedAt: new Date('2000-01-01') })
+      .set({ changedAt: old })
       .where(inArray(games.id, db.select({ id: gameIdentifiers.gameId }).from(gameIdentifiers).where(like(gameIdentifiers.externalId, '996______'))));
-    const before = await takeSnapshot(db);
 
     await applyPublisherNames(db, [RENAME]);
 
-    const kept = (await bySlug('rename-test-guild'))!;
-    expect(await changedTags(db, before)).toEqual(expect.arrayContaining([`game:${gameId}`, `publisher:${kept.id}`, 'sitemaps']));
+    const changedAt = async (gameId: number) => (await db.select({ at: games.changedAt }).from(games).where(eq(games.id, gameId)))[0]!.at!;
+    expect((await changedAt(gameId)).getTime()).toBeGreaterThan(old.getTime());
+    expect((await changedAt(keptGameId)).getTime()).toBeGreaterThan(old.getTime());
   });
 });

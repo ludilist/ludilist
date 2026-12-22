@@ -96,7 +96,7 @@ async function applyRename(tx: Tx, rename: PublisherRename): Promise<{ changed: 
   if (changed) {
     const bggId = kept.bggId ?? duplicates.find((d) => d.bggId)?.bggId ?? null;
     await tx.update(publishers).set({ name: rename.name, formerNames: rename.formerly, wikidataId: item, bggId }).where(eq(publishers.id, kept.id));
-    // Their pages show the publisher's name: the date has them purged from the cache and read again by search engines.
+    // Their pages show the publisher's name: the date has them rendered again and read again by search engines.
     const published = tx.select({ id: gamePublishers.gameId }).from(gamePublishers).where(eq(gamePublishers.publisherId, kept.id));
     await tx.update(games).set({ changedAt: new Date() }).where(inArray(games.id, published));
   }
