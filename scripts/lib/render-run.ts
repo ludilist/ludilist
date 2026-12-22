@@ -52,14 +52,20 @@ export async function runRender({ addresses, fetchPage, store, allowDeletions, p
       log.warn({ status: response?.status ?? 'unreachable', path: address }, 'Page not rendered');
       return;
     }
-    const body = gzipPage(new Uint8Array(await response.arrayBuffer()));
-    report.rendered++;
-    if (stored.get(key) === md5Hex(body)) {
-      report.unchanged++;
-      return;
+    try {
+      const body = gzipPage(new Uint8Array(await response.arrayBuffer()));
+      if (stored.get(key) === md5Hex(body)) {
+        report.rendered++;
+        report.unchanged++;
+        return;
+      }
+      await store.put(key, body, response.headers.get('Content-Type') ?? 'text/html; charset=utf-8');
+      report.rendered++;
+      report.written++;
+    } catch (error) {
+      report.errors++;
+      log.warn({ path: address, error: (error as Error).message }, 'Page not stored');
     }
-    await store.put(key, body, response.headers.get('Content-Type') ?? 'text/html; charset=utf-8');
-    report.written++;
   };
   let next = 0;
   const worker = async () => {

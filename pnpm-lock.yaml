@@ -59,6 +59,9 @@ importers:
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       read-excel-file:
         specifier: ^9.3.20
         version: 9.3.20
@@ -2114,8 +2117,8 @@ packages:
       picomatch:
         optional: true
 
-  fflate@0.8.3:
-    resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
 
   flattie@1.1.1:
     resolution: {integrity: sha512-9UbaD6XdAL97+k/n+N7JwX46K/M6Zc6KcFYskrYL8wbBV/Uyk0CTAMY0VT+qiK5PM7AIc9aTWYtq65U7T+aCNQ==}
@@ -5012,7 +5015,7 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
-  fflate@0.8.3: {}
+  fflate@0.8.4: {}
 
   flattie@1.1.1: {}
 
@@ -5446,7 +5449,7 @@ snapshots:
 
   read-excel-file@9.3.20:
     dependencies:
-      fflate: 0.8.3
+      fflate: 0.8.4
       saxen: 11.2.0
       unzipper-esm: 0.13.3
       worker-f: 0.1.25

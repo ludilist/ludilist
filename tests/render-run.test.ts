@@ -51,6 +51,14 @@ describe('gzipPage', () => {
     expect(gzipPage(page).equals(gzipPage(page))).toBe(true);
     expect(gunzipSync(gzipPage(page)).toString()).toBe(page.toString());
   });
+
+  it('should write the same gzip header on every machine: no file name, no time, unix', () => {
+    expect([...gzipPage(Buffer.from('<p>Catan</p>')).subarray(0, 10)]).toEqual([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 2, 3]);
+  });
+
+  it('should give the same bytes as on any other machine, so switching machines rewrites no page', () => {
+    expect(md5Hex(gzipPage(Buffer.from('<p>Catan</p>')))).toBe('9cc3c4dd8677445a3736a7944a3e339b');
+  });
 });
 
 describe('runRender', () => {
@@ -113,6 +121,36 @@ describe('runRender', () => {
     const report = await runRender({ addresses: ['/fr/jeux/catan', '/fr/jeux/azul'], fetchPage, store, allowDeletions: false, purge: async () => {} });
 
     expect(report).toMatchObject({ rendered: 1, written: 1, errors: 1 });
+  });
+
+  it('should count a page that could not be stored as an error, and still store and purge the others', async () => {
+    const { store, objects } = memoryStore();
+    const put = store.put;
+    store.put = async (key, body, contentType) => {
+      if (key === 'pages/fr/jeux/catan') throw new Error('bucket unavailable');
+      await put(key, body, contentType);
+    };
+    const { report, purges } = run(store, { '/fr/jeux/catan': '<p>Catan</p>', '/fr/jeux/azul': '<p>Azul</p>' });
+
+    expect(await report).toMatchObject({ rendered: 1, written: 1, errors: 1 });
+    expect([...objects.keys()]).toEqual(['pages/fr/jeux/azul']);
+    expect(purges()).toBe(1);
+  });
+
+  it('should count a page whose body could not be read as an error, and still store and purge the others', async () => {
+    const { store, objects } = memoryStore();
+    let purges = 0;
+    const fetchPage = async (path: string) => {
+      if (path !== '/fr/jeux/catan') return new Response('<p>Azul</p>');
+      const body = new ReadableStream({ pull: (controller) => controller.error(new Error('connection reset')) });
+      return new Response(body);
+    };
+
+    const report = await runRender({ addresses: ['/fr/jeux/catan', '/fr/jeux/azul'], fetchPage, store, allowDeletions: false, purge: async () => void purges++ });
+
+    expect(report).toMatchObject({ rendered: 1, written: 1, errors: 1 });
+    expect([...objects.keys()]).toEqual(['pages/fr/jeux/azul']);
+    expect(purges).toBe(1);
   });
 
   it('should refuse an empty list of addresses before writing anything', async () => {

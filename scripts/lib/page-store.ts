@@ -1,15 +1,19 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { gzipSync } from 'fflate';
 import { DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { STORED_PAGE_PREFIX } from '../../src/lib/stored-pages';
 
 const COMMIT_KEY = 'meta/commit';
 const MAX_DELETE_KEYS = 1000;
 
-/** The stored form of a page: the same bytes for the same page (Node writes no mtime), so its MD5 changes only with it. */
-export const gzipPage = (body: Uint8Array): Buffer => gzipSync(body, { level: 9 });
+/**
+ * The stored form of a page: the same bytes for the same page on every machine, so its MD5 changes only with it.
+ * A JavaScript deflate, because Node's zlib writes the system in the header and may compress differently by CPU;
+ * fflate writes no time with `mtime: 0` and always marks the system as unix.
+ */
+export const gzipPage = (body: Uint8Array): Buffer => Buffer.from(gzipSync(body, { level: 9, mtime: 0 }));
 
 export const md5Hex = (bytes: Uint8Array): string => createHash('md5').update(bytes).digest('hex');
 
