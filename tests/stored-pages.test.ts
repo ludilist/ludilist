@@ -35,6 +35,8 @@ describe('pageKey', () => {
     expect(keyOf('/fr/jeux/catan')).toBe('pages/fr/jeux/catan');
     expect(keyOf('/fr')).toBe('pages/fr');
     expect(keyOf('/sitemaps/games-1.xml')).toBe('pages/sitemaps/games-1.xml');
+    expect(keyOf('/robots.txt')).toBe('pages/robots.txt');
+    expect(keyOf('/sitemap.xml')).toBe('pages/sitemap.xml');
   });
 
   it('should keep the page number of a listing after the first', () => {
@@ -78,6 +80,14 @@ describe('servePage', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('ETag')).toBe(etag);
     expect(response.headers.get('Content-Encoding')).toBe('gzip');
+    expect(response.body).toBeNull();
+  });
+
+  it('should answer HEAD for a client that refuses compression like its GET, without Content-Encoding', async () => {
+    const response = (await fetchPage('/fr/jeux/catan', { method: 'HEAD', headers: { 'Accept-Encoding': 'identity' } }))!;
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Encoding')).toBeNull();
     expect(response.body).toBeNull();
   });
 

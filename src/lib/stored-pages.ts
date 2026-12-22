@@ -3,7 +3,7 @@ import { PAGE_CACHE, SITE_TAG } from './cache';
 /** Pages rendered ahead of time live in the bucket under this prefix, gzipped. */
 export const STORED_PAGE_PREFIX = 'pages/';
 
-const STORED_PATH = /^\/([a-z]{2}(\/|$)|sitemaps\/)/;
+const STORED_PATH = /^\/([a-z]{2}(\/|$)|sitemaps\/|robots\.txt$|sitemap\.xml$)/;
 const LISTING_PAGE = /^\?page=([2-9]|[1-9]\d+)$/;
 
 /**
@@ -35,12 +35,10 @@ export async function servePage(request: Request, bucket: R2Bucket): Promise<Res
   headers.set('Vary', 'Accept-Encoding');
 
   if (!('body' in object)) return new Response(null, { status: 304, headers });
-  if (request.method === 'HEAD') return new Response(null, { headers });
-
   const accepted = request.headers.get('Accept-Encoding');
-  if (accepted === null || /\bgzip\b/.test(accepted)) {
-    return new Response(object.body, { headers, encodeBody: 'manual' });
-  }
-  headers.delete('Content-Encoding');
+  const gzipped = accepted === null || /\bgzip\b/.test(accepted);
+  if (!gzipped) headers.delete('Content-Encoding');
+  if (request.method === 'HEAD') return new Response(null, { headers });
+  if (gzipped) return new Response(object.body, { headers, encodeBody: 'manual' });
   return new Response(object.body.pipeThrough(new DecompressionStream('gzip')), { headers });
 }
