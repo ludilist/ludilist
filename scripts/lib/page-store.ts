@@ -29,7 +29,7 @@ export interface PageStore {
   writeCommit(sha: string): Promise<void>;
 }
 
-type S3Env = { endpoint: string; bucket: string; accessKeyId: string; secretAccessKey: string };
+export type S3Env = { endpoint: string; bucket: string; accessKeyId: string; secretAccessKey: string };
 type S3Like = Pick<S3Client, 'send'>;
 
 /** An R2 bucket through its S3 API. For a single-part upload, R2's ETag is the MD5 of the body. */
