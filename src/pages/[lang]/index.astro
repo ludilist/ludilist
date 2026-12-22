@@ -12,7 +12,7 @@ const locale = lang;
 
 const db = await Astro.locals.db();
 const { items: top, changedAt: updatedAt } = await listTopGames(db, locale, 12);
-cachePage(Astro.cache, ['games']);
+cachePage(Astro.cache);
 
 const alternates = Object.fromEntries(locales.map((l) => [l, paths.home(l)]));
 const jsonLd = [

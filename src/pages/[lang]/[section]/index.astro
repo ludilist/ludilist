@@ -70,7 +70,7 @@ if (section === 'games') {
   alternates = Object.fromEntries(locales.map((l) => [l, paths[section](l)]));
   updatedAt = null;
 }
-cachePage(Astro.cache, section === 'games' ? ['games'] : []);
+cachePage(Astro.cache);
 ---
 
 <Base

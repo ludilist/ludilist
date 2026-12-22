@@ -3,8 +3,8 @@ import { cache, env } from 'cloudflare:workers';
 import { isPurgeAuthorized, purgeTagsOf } from '../../lib/cache';
 
 /**
- * Purges the page cache: the pages carrying the tags of a `{ "tags": [...] }` body (a data load, `pnpm purge:changed`),
- * or the whole site without a body (the weekly import, a deployment). Needs the `PURGE_TOKEN` Worker secret as a bearer
+ * Purges the whole page cache (`pnpm render:pages` calls it after writing or removing a page); a request with a body is
+ * refused. Needs the `PURGE_TOKEN` Worker secret as a bearer
  * token, and refuses everything while that secret is unset. Answers 429 when Cloudflare turns the purge down, which it
  * does past its rate limit: nothing was purged, and the caller tries again.
  */
