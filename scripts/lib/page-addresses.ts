@@ -1,4 +1,4 @@
-import { count, eq, inArray } from 'drizzle-orm';
+import { and, count, eq, inArray, ne } from 'drizzle-orm';
 import { locales, paths, type Locale } from '../../src/i18n/locales';
 import { countCreditPages } from '../../src/lib/credits';
 import type { Db } from '../../src/lib/db/client';
@@ -14,10 +14,11 @@ const pageNumbers = (total: number) => Array.from({ length: Math.max(1, Math.cei
  * after the first; then robots.txt and the sitemaps. Each page's existence rule is the one its route applies:
  * a game page per translation (`getGame`), a designer page per person with a designed game (`getDesigner`), a
  * publisher page per publisher with a game (`getPublisher`), as many list pages as their count fills (`listGames`
- * for the games list, the credit's own count for a designer or publisher). One query per kind.
+ * for the games list, the credit's own count for a designer or publisher). A row with an empty slug has no page
+ * (`/fr/auteurs/` is not one) and is left out. One query per kind.
  */
 export async function listPageAddresses(db: Db): Promise<string[]> {
-  const open = inArray(gameTranslations.locale, [...locales]);
+  const open = and(inArray(gameTranslations.locale, [...locales]), ne(gameTranslations.slug, ''));
   const [translations, designers, publisherRows, [{ indexable }], creditPages] = await Promise.all([
     db
       .select({ locale: gameTranslations.locale, slug: gameTranslations.slug })
@@ -30,7 +31,7 @@ export async function listPageAddresses(db: Db): Promise<string[]> {
       .from(people)
       .innerJoin(gamePeople, eq(gamePeople.personId, people.id))
       .innerJoin(games, eq(games.id, gamePeople.gameId))
-      .where(eq(gamePeople.role, 'designer'))
+      .where(and(eq(gamePeople.role, 'designer'), ne(people.slug, '')))
       .groupBy(people.id)
       .orderBy(people.id),
     db
@@ -38,6 +39,7 @@ export async function listPageAddresses(db: Db): Promise<string[]> {
       .from(publishers)
       .innerJoin(gamePublishers, eq(gamePublishers.publisherId, publishers.id))
       .innerJoin(games, eq(games.id, gamePublishers.gameId))
+      .where(ne(publishers.slug, ''))
       .groupBy(publishers.id)
       .orderBy(publishers.id),
     db.select({ indexable: count() }).from(games).where(indexableGames),

@@ -41,13 +41,15 @@ describe.skipIf(!process.env.DATABASE_URL)('page addresses (real database)', () 
         { slug: 'qpa-single', name: 'Qpa Single' },
         { slug: 'qpa-prolific', name: 'Qpa Prolific' },
         { slug: 'qpa-artist', name: 'Qpa Artist' },
+        { slug: '', name: 'Qpa Nameless' },
       ])
       .returning({ id: people.id });
     ids.people = personRows.map((p) => p.id);
-    const [single, prolific, artist] = ids.people as [number, number, number];
+    const [single, prolific, artist, nameless] = ids.people as [number, number, number, number];
     await db.insert(gamePeople).values([
       { gameId: thin, personId: single, role: 'designer' },
       { gameId: thin, personId: artist, role: 'artist' },
+      { gameId: thin, personId: nameless, role: 'designer' },
       ...many.map((gameId) => ({ gameId, personId: prolific, role: 'designer' as const })),
     ]);
 
@@ -56,10 +58,14 @@ describe.skipIf(!process.env.DATABASE_URL)('page addresses (real database)', () 
       .values([
         { slug: 'qpa-small', name: 'Qpa Small' },
         { slug: 'qpa-empty', name: 'Qpa Empty' },
+        { slug: '', name: 'Qpa Nameless' },
       ])
       .returning({ id: publishers.id });
     ids.publishers = publisherRows.map((p) => p.id);
-    await db.insert(gamePublishers).values({ gameId: thin, publisherId: ids.publishers[0]! });
+    await db.insert(gamePublishers).values([
+      { gameId: thin, publisherId: ids.publishers[0]! },
+      { gameId: thin, publisherId: ids.publishers[2]! },
+    ]);
 
     addresses = await listPageAddresses(db);
   });
@@ -105,6 +111,10 @@ describe.skipIf(!process.env.DATABASE_URL)('page addresses (real database)', () 
       expect(addresses).not.toContain(paths.designer(l, 'qpa-artist'));
       expect(addresses).not.toContain(paths.publisher(l, 'qpa-empty'));
     }
+  });
+
+  test('a designer or publisher with an empty slug has no page', () => {
+    expect(addresses.filter((path) => path.endsWith('/'))).toEqual([]);
   });
 
   test("a list's last page is listed and the next one is not", () => {
