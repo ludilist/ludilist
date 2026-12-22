@@ -51,6 +51,18 @@ Each import calls the public Wikimedia APIs one request at a time, as their rule
 
 What such a database lacks is what Ludilist does not take from open sources: its own summaries and the facts it checked by hand (`ludilist-games.json`, loaded by `pnpm db:seed` from `PRIVATE_DATA_DIR`), and the catalogues publishers sent it, loaded by private connectors through the same pipeline (`SourceGame` records, see `scripts/lib/upsert.ts`). `PRIVATE_DATA_DIR=e2e/fixtures pnpm db:seed` loads the few games, with placeholder summaries, that the key journeys use. Wikidata values always win over Ludilist's. `pnpm report:gaps [--limit 100]` lists the best-known games still missing a year, player count, play time or age: the next ones to check.
 
+## Render pages ahead of time
+
+The site can serve pages rendered ahead of time from a bucket, instead of rendering them on request (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#pages-stored-ahead-of-time)). `pnpm render:pages` runs the built site locally with wrangler, against `DATABASE_URL`, renders every page and stores the ones that changed:
+
+```sh
+pnpm build
+pnpm render:pages --out pages   # into a local folder, as gzipped files, to look at them
+pnpm render:pages               # into any S3-compatible bucket (PAGES_* in .env.example), then purges the site's cache (PURGE_TOKEN, SITE_URL)
+```
+
+Running it again writes only the pages that changed. It exits with an error when a page could not be rendered (that page keeps its stored copy), and stops before writing anything when the list of pages looks wrong: fewer than half as many pages as stored, or more than 5% of the stored pages to remove without `--allow-deletions`. `--commit <sha>` records the commit the pages are rendered from before rendering any page, and `--print-commit` prints it.
+
 ## Layout
 
 | Folder | Content |
