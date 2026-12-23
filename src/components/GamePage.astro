@@ -10,7 +10,7 @@ import { formatDate, formatNumber, formatRank, locales, paths, t, type Locale, t
 import { formatAge, formatDuration, formatPlayers, summaryParagraphs } from '../lib/format';
 import { isIndexable, type Game } from '../lib/games';
 import { gallery, imageCaption, STICKER_SIZES } from '../lib/gallery';
-import { gameMetaDescription, imageJsonLd, sameAsPages } from '../lib/seo';
+import { gameFactsJsonLd, gameMetaDescription, imageJsonLd, sameAsPages } from '../lib/seo';
 import { isCatalogue, isPublisherSite, isShop } from '../lib/sources';
 import { ageTrack, playersTrack, playtimeTrack } from '../lib/tracks';
 
@@ -127,10 +127,7 @@ const jsonLd = [
     ...(summary[0] && { description: summary[0] }),
     ...(game.imageUrl && { image: imageJsonLd(game.imageUrl, game.imageCredit) }),
     ...(game.yearPublished && { datePublished: String(game.yearPublished) }),
-    ...(game.minPlayers && {
-      numberOfPlayers: { '@type': 'QuantitativeValue', minValue: game.minPlayers, maxValue: game.maxPlayers ?? game.minPlayers },
-    }),
-    ...(game.minAge && { typicalAgeRange: `${game.minAge}-` }),
+    ...gameFactsJsonLd(game),
     ...(game.designers.length && {
       author: game.designers.map((d) => ({ '@type': 'Person', name: d.name, url: new URL(paths.designer(locale, d.slug), Astro.site).href })),
     }),
