@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FILTER_PARAMS } from '../src/lib/filters';
-import { gameMetaDescription, imageAlt, imageJsonLd, robotsTxt, sameAsPages, serializeJsonLd } from '../src/lib/seo';
+import { gameFactsJsonLd, gameMetaDescription, imageAlt, imageJsonLd, robotsTxt, sameAsPages, serializeJsonLd } from '../src/lib/seo';
 
 describe('serializeJsonLd', () => {
   it('cannot close the surrounding script tag, even with a hostile game name', () => {
@@ -135,5 +135,43 @@ describe('imageAlt', () => {
 
   it('should fall back to the game alone when the image has no caption', () => {
     expect(imageAlt('en', 'Azul', null)).toBe('Image of the game Azul');
+  });
+});
+
+describe('gameFactsJsonLd', () => {
+  const none = { minPlayers: null, maxPlayers: null, minPlaytime: null, maxPlaytime: null, minAge: null, eans: [], categories: [], mechanics: [], artists: [] };
+
+  it('describes every fact the page shows, in schema.org terms', () => {
+    const facts = gameFactsJsonLd({
+      minPlayers: 2,
+      maxPlayers: 4,
+      minPlaytime: 30,
+      maxPlaytime: 45,
+      minAge: 8,
+      eans: ['1234567890128'],
+      categories: ['Abstrait', 'Puzzle'],
+      mechanics: ['Pose de tuiles', 'Collection'],
+      artists: ['Jeanne Martin'],
+    });
+    expect(facts).toEqual({
+      numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 4 },
+      timeRequired: 'PT45M',
+      typicalAgeRange: '8-',
+      audience: { '@type': 'PeopleAudience', suggestedMinAge: 8 },
+      identifier: [{ '@type': 'PropertyValue', propertyID: 'GTIN-13', value: '1234567890128' }],
+      genre: ['Abstrait', 'Puzzle'],
+      keywords: 'Pose de tuiles, Collection',
+      contributor: [{ '@type': 'Person', name: 'Jeanne Martin' }],
+    });
+  });
+
+  it('leaves out every fact the game lacks', () => {
+    expect(gameFactsJsonLd(none)).toEqual({});
+  });
+
+  it('takes a single player count or play time as both ends', () => {
+    const facts = gameFactsJsonLd({ ...none, minPlayers: 2, minPlaytime: 90 });
+    expect(facts.numberOfPlayers).toEqual({ '@type': 'QuantitativeValue', minValue: 2, maxValue: 2 });
+    expect(facts.timeRequired).toBe('PT90M');
   });
 });

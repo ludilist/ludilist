@@ -82,6 +82,41 @@ export function gameMetaDescription(
     : t(locale, 'game.metaDescriptionBare', { name });
 }
 
+/**
+ * A game's facts in schema.org terms, the same values the page shows; a fact the game lacks is left out.
+ * The game stays a `Game`, never a `Product`: Product's rich results need offers, reviews or ratings, which the data
+ * rules exclude, so no rich result exists for it and these only help search engines understand the page.
+ */
+export function gameFactsJsonLd(game: {
+  minPlayers: number | null;
+  maxPlayers: number | null;
+  minPlaytime: number | null;
+  maxPlaytime: number | null;
+  minAge: number | null;
+  eans: string[];
+  categories: string[];
+  mechanics: string[];
+  artists: string[];
+}): Record<string, unknown> {
+  const longest = game.maxPlaytime ?? game.minPlaytime;
+  return {
+    ...(game.minPlayers && {
+      numberOfPlayers: { '@type': 'QuantitativeValue', minValue: game.minPlayers, maxValue: game.maxPlayers ?? game.minPlayers },
+    }),
+    ...(longest && { timeRequired: `PT${longest}M` }),
+    ...(game.minAge && {
+      typicalAgeRange: `${game.minAge}-`,
+      audience: { '@type': 'PeopleAudience', suggestedMinAge: game.minAge },
+    }),
+    ...(game.eans.length && {
+      identifier: game.eans.map((ean) => ({ '@type': 'PropertyValue', propertyID: 'GTIN-13', value: ean })),
+    }),
+    ...(game.categories.length && { genre: game.categories }),
+    ...(game.mechanics.length && { keywords: game.mechanics.join(', ') }),
+    ...(game.artists.length && { contributor: game.artists.map((name) => ({ '@type': 'Person', name })) }),
+  };
+}
+
 /** An image's text alternative: the game and what the image shows (its caption, such as "Box front"), or the game alone. */
 export function imageAlt(locale: Locale, title: string, caption: string | null): string {
   if (!caption) return t(locale, 'game.imageAlt', { title });
