@@ -23,8 +23,8 @@ importers:
         specifier: ^5.3.0
         version: 5.3.0
       '@fontsource/shantell-sans':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.1(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -874,8 +874,8 @@ packages:
   '@fontsource/jetbrains-mono@5.3.0':
     resolution: {integrity: sha512-fqDfB5I9f1p1TV486aUgB9t8zP84P0O1FtQR5Ol9vjwPy+S+EIGlVYm1cvj2W5shcZMTg2nZFdVMoH5wFu8a1A==}
 
-  '@fontsource/shantell-sans@5.3.1':
-    resolution: {integrity: sha512-uO9hOmgEh1f92v01p4zu3ffszZKheVLVLOAoNxfNw5vW69PUxhzSukxbHYn4qTc2Lj9yrTvc65ofiS7D/QPhdQ==}
+  '@fontsource/shantell-sans@6.0.0':
+    resolution: {integrity: sha512-KLrN9pf6p8vT8USDi8k6LLGkSNWJ24fp9tyES7hrzNb3twN6Kii2ttDicYqtl5f26YZEtGwzJdWCNMdVQof9Nw==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -3712,7 +3712,7 @@ snapshots:
 
   '@fontsource/jetbrains-mono@5.3.0': {}
 
-  '@fontsource/shantell-sans@5.3.1': {}
+  '@fontsource/shantell-sans@6.0.0': {}
 
   '@img/colour@1.1.0': {}
 
